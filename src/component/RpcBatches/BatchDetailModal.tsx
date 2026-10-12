@@ -16,6 +16,7 @@ import {
 } from "../../service/rpcBatchApi";
 import { dayLabel, formatBatchDate } from "../../utils/rpcBatchDate";
 import WalkInStudentForm from "./WalkInStudentForm";
+import AnimatedLoadingSkeleton from "../Skeleton/AnimatedLoadingSkeleton";
 
 type Props = {
     open: boolean;
@@ -251,214 +252,216 @@ export default function BatchDetailModal({
 
     return (
         <>
-        <Modal open={open} title="Batch Details" onClose={onClose} size="lg">
-            {loading && !detail ? (
-                <p className="text-gray-500 dark:text-gray-400">Loading...</p>
-            ) : !batch ? (
-                <p className="text-gray-500 dark:text-gray-400">Batch not found.</p>
-            ) : (
-                <div className="space-y-5">
-                    <div className="grid grid-cols-2 md:grid-cols-4 gap-3 text-sm">
-                        <div className="rounded-lg border border-gray-200 dark:border-gray-700 p-3 dark:text-white">
-                            <p className="text-gray-500 dark:text-gray-400">Date</p>
-                            <p className="font-semibold">{formatBatchDate(batch.batchDate)}</p>
-                        </div>
-                        <div className="rounded-lg border border-gray-200 dark:border-gray-700 p-3 dark:text-white">
-                            <p className="text-gray-500 dark:text-gray-400">Day</p>
-                            <p className="font-semibold">{dayLabel(batch.batchDay)}</p>
-                        </div>
-                        <div className="rounded-lg border border-gray-200 dark:border-gray-700 p-3 dark:text-white">
-                            <p className="text-gray-500 dark:text-gray-400">Seats</p>
-                            <p className="font-semibold">
-                                {batch.bookedStudents} / {batch.maxStudents}
-                            </p>
-                        </div>
-                        <div className="rounded-lg border border-gray-200 dark:border-gray-700 p-3 dark:text-white">
-                            <p className="text-gray-500 dark:text-gray-400">Status</p>
-                            <p className="font-semibold">{batch.past ? "Completed" : batch.status}</p>
-                        </div>
-                    </div>
-
-                    <div>
-                        <h3 className="font-semibold mb-2 dark:text-white">Students ({students.length})</h3>
-                        {students.length === 0 ? (
-                            <p className="text-sm text-gray-500 dark:text-gray-400">No students in this batch yet.</p>
-                        ) : (
-                            <div className="overflow-x-auto rounded-lg border border-gray-200 dark:border-gray-700">
-                                <table className="w-full text-sm text-left dark:text-gray-200">
-                                    <thead className="bg-gray-50 dark:bg-gray-800">
-                                        <tr>
-                                            <th className="px-3 py-2">Enrollment ID</th>
-                                            <th className="px-3 py-2">Name</th>
-                                            <th className="px-3 py-2">Mobile</th>
-                                            <th className="px-3 py-2">Payment</th>
-                                            {canEditBatch && <th className="px-3 py-2">Move to</th>}
-                                            {canEditBatch && <th className="px-3 py-2">Remove</th>}
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        {students.map((s) => (
-                                            <tr key={s.rpcEnrollId} className="border-t border-gray-200 dark:border-gray-700">
-                                                <td className="px-3 py-2">{s.enrollmentId}</td>
-                                                <td className="px-3 py-2">
-                                                    <p>{s.username}</p>
-                                                    <p className="text-xs text-gray-500 dark:text-gray-400">{visibleEmail(s.email)}</p>
-                                                </td>
-                                                <td className="px-3 py-2">{s.mobile}</td>
-                                                <td className="px-3 py-2">
-                                                    <div className="flex flex-col items-start gap-1">
-                                                        {paymentBadge(s)}
-                                                        {canEditBatch && s.paymentStatus !== "SUCCESS" && (
-                                                            <button
-                                                                type="button"
-                                                                disabled={working}
-                                                                onClick={() => handleMarkPaid(s)}
-                                                                className="text-xs text-green-600 underline cursor-pointer disabled:opacity-50"
-                                                            >
-                                                                Mark as paid
-                                                            </button>
-                                                        )}
-                                                    </div>
-                                                </td>
-                                                {canEditBatch && (
-                                                    <td className="px-3 py-2">
-                                                        <select
-                                                            className={selectClass}
-                                                            disabled={working || moveTargets.length === 0}
-                                                            value=""
-                                                            onChange={(e) => handleMove(s, e.target.value)}
-                                                        >
-                                                            <option value="">Select batch</option>
-                                                            {moveTargets.map((b) => (
-                                                                <option key={b.id} value={b.id}>
-                                                                    {formatBatchDate(b.batchDate)} ({b.availableSeats} left)
-                                                                </option>
-                                                            ))}
-                                                        </select>
-                                                    </td>
-                                                )}
-                                                {canEditBatch && (
-                                                    <td className="px-3 py-2">
-                                                        <button
-                                                            type="button"
-                                                            disabled={working}
-                                                            onClick={() => handleRemove(s)}
-                                                            className="px-3 py-1 rounded-lg border border-red-400 text-red-500 cursor-pointer disabled:opacity-50"
-                                                        >
-                                                            Remove
-                                                        </button>
-                                                    </td>
-                                                )}
-                                            </tr>
-                                        ))}
-                                    </tbody>
-                                </table>
+            <Modal open={open} title="Batch Details" onClose={onClose} size="lg">
+                {loading && !detail ? (
+                    <AnimatedLoadingSkeleton />
+                ) : !batch ? (
+                    <p className="text-gray-500 dark:text-gray-400">Batch not found.</p>
+                ) : (
+                    <div className="space-y-5">
+                        <div className="grid grid-cols-2 md:grid-cols-4 gap-3 text-sm">
+                            <div className="rounded-lg border border-gray-200 dark:border-gray-700 p-3 dark:text-white">
+                                <p className="text-gray-500 dark:text-gray-400">Batch</p>
+                                <p className="font-semibold">{batch.batchName}</p>
                             </div>
-                        )}
-                    </div>
-
-                    {canEditBatch && (
-                        <div className="space-y-3">
-                            <h3 className="font-semibold dark:text-white">Add student to this batch</h3>
-
-                            {!canAddHere ? (
-                                <p className="text-sm text-gray-500 dark:text-gray-400">
-                                    This batch is full. Increase the seats or remove a student to add someone.
+                            <div className="rounded-lg border border-gray-200 dark:border-gray-700 p-3 dark:text-white">
+                                <p className="text-gray-500 dark:text-gray-400">Date</p>
+                                <p className="font-semibold">
+                                    {formatBatchDate(batch.batchDate)} ({dayLabel(batch.batchDate)})
                                 </p>
+                            </div>
+                            <div className="rounded-lg border border-gray-200 dark:border-gray-700 p-3 dark:text-white">
+                                <p className="text-gray-500 dark:text-gray-400">Seats</p>
+                                <p className="font-semibold">
+                                    {batch.bookedStudents} / {batch.maxStudents}
+                                </p>
+                            </div>
+                            <div className="rounded-lg border border-gray-200 dark:border-gray-700 p-3 dark:text-white">
+                                <p className="text-gray-500 dark:text-gray-400">Status</p>
+                                <p className="font-semibold">{batch.past ? "Completed" : batch.status}</p>
+                            </div>
+                        </div>
+
+                        <div>
+                            <h3 className="font-semibold mb-2 dark:text-white">Students ({students.length})</h3>
+                            {students.length === 0 ? (
+                                <p className="text-sm text-gray-500 dark:text-gray-400">No students in this batch yet.</p>
                             ) : (
-                                <>
-                                    <div className="flex gap-2">
-                                        {canCreate && (
-                                            <button
-                                                type="button"
-                                                onClick={() => setAddTab("walkin")}
-                                                className={`px-4 py-1.5 rounded-lg text-sm font-medium cursor-pointer border ${addTab === "walkin"
-                                                        ? "bg-yellow-500 text-gray-900 border-yellow-500"
-                                                        : "border-gray-300 dark:border-gray-700 text-gray-600 dark:text-gray-300"
-                                                    }`}
-                                            >
-                                                New walk-in student
-                                            </button>
-                                        )}
-                                        <button
-                                            type="button"
-                                            onClick={() => setAddTab("existing")}
-                                            className={`px-4 py-1.5 rounded-lg text-sm font-medium cursor-pointer border ${addTab === "existing"
-                                                    ? "bg-yellow-500 text-gray-900 border-yellow-500"
-                                                    : "border-gray-300 dark:border-gray-700 text-gray-600 dark:text-gray-300"
-                                                }`}
-                                        >
-                                            Existing registration
-                                        </button>
-                                    </div>
-
-                                    {addTab === "walkin" && canCreate && batch && (
-                                        <WalkInStudentForm
-                                            batch={batch}
-                                            onAdded={() => {
-                                                onChanged();
-                                                load();
-                                            }}
-                                        />
-                                    )}
-
-                                    {(addTab === "existing" || !canCreate) && (
-                                        <div className="space-y-3">
-                                            <input
-                                                type="text"
-                                                className={inputClass}
-                                                placeholder="Search by name, mobile, email or enrollment ID (min 2 letters)"
-                                                value={searchText}
-                                                onChange={(e) => setSearchText(e.target.value)}
-                                            />
-
-                                            <p className="text-xs text-gray-500 dark:text-gray-400">
-                                                {searchText.trim().length >= 2
-                                                    ? searching
-                                                        ? "Searching..."
-                                                        : `${searchResults.length} student(s) found (only students without a batch are listed)`
-                                                    : `Paid students waiting for a batch (${paidWaiting.length})`}
-                                            </p>
-
-                                            {candidates.length > 0 && (
-                                                <div className="rounded-lg border border-gray-200 dark:border-gray-700 divide-y divide-gray-200 dark:divide-gray-700 max-h-60 overflow-y-auto">
-                                                    {candidates.map((s) => (
-                                                        <div
-                                                            key={s.rpcEnrollId}
-                                                            className="flex items-center justify-between gap-3 px-3 py-2 text-sm dark:text-gray-200"
-                                                        >
-                                                            <div>
-                                                                <p className="font-medium">
-                                                                    {s.username} <span className="text-gray-500">({s.enrollmentId})</span>
-                                                                </p>
-                                                                <p className="text-xs text-gray-500 dark:text-gray-400">
-                                                                    {s.mobile} · {visibleEmail(s.email)}
-                                                                </p>
-                                                            </div>
-                                                            <div className="flex items-center gap-3">
-                                                                {paymentBadge(s)}
+                                <div className="overflow-x-auto rounded-lg border border-gray-200 dark:border-gray-700">
+                                    <table className="w-full text-sm text-left dark:text-gray-200">
+                                        <thead className="bg-gray-50 dark:bg-gray-800">
+                                            <tr>
+                                                <th className="px-3 py-2">Enrollment ID</th>
+                                                <th className="px-3 py-2">Name</th>
+                                                <th className="px-3 py-2">Mobile</th>
+                                                <th className="px-3 py-2">Payment</th>
+                                                {canEditBatch && <th className="px-3 py-2">Move to</th>}
+                                                {canEditBatch && <th className="px-3 py-2">Remove</th>}
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            {students.map((s) => (
+                                                <tr key={s.rpcEnrollId} className="border-t border-gray-200 dark:border-gray-700">
+                                                    <td className="px-3 py-2">{s.enrollmentId}</td>
+                                                    <td className="px-3 py-2">
+                                                        <p>{s.username}</p>
+                                                        <p className="text-xs text-gray-500 dark:text-gray-400">{visibleEmail(s.email)}</p>
+                                                    </td>
+                                                    <td className="px-3 py-2">{s.mobile}</td>
+                                                    <td className="px-3 py-2">
+                                                        <div className="flex flex-col items-start gap-1">
+                                                            {paymentBadge(s)}
+                                                            {canEditBatch && s.paymentStatus !== "SUCCESS" && (
                                                                 <button
                                                                     type="button"
                                                                     disabled={working}
-                                                                    onClick={() => handleAdd(s)}
-                                                                    className="px-3 py-1 rounded-lg bg-yellow-500 text-gray-900 font-semibold cursor-pointer disabled:opacity-50"
+                                                                    onClick={() => handleMarkPaid(s)}
+                                                                    className="text-xs text-green-600 underline cursor-pointer disabled:opacity-50"
                                                                 >
-                                                                    Add
+                                                                    Mark as paid
                                                                 </button>
-                                                            </div>
+                                                            )}
                                                         </div>
-                                                    ))}
-                                                </div>
-                                            )}
-                                        </div>
-                                    )}
-                                </>
+                                                    </td>
+                                                    {canEditBatch && (
+                                                        <td className="px-3 py-2">
+                                                            <select
+                                                                className={selectClass}
+                                                                disabled={working || moveTargets.length === 0}
+                                                                value=""
+                                                                onChange={(e) => handleMove(s, e.target.value)}
+                                                            >
+                                                                <option value="">Select batch</option>
+                                                                {moveTargets.map((b) => (
+                                                                    <option key={b.id} value={b.id}>
+                                                                        {formatBatchDate(b.batchDate)} ({b.availableSeats} left)
+                                                                    </option>
+                                                                ))}
+                                                            </select>
+                                                        </td>
+                                                    )}
+                                                    {canEditBatch && (
+                                                        <td className="px-3 py-2">
+                                                            <button
+                                                                type="button"
+                                                                disabled={working}
+                                                                onClick={() => handleRemove(s)}
+                                                                className="px-3 py-1 rounded-lg border border-red-400 text-red-500 cursor-pointer disabled:opacity-50"
+                                                            >
+                                                                Remove
+                                                            </button>
+                                                        </td>
+                                                    )}
+                                                </tr>
+                                            ))}
+                                        </tbody>
+                                    </table>
+                                </div>
                             )}
                         </div>
-                    )}
-                </div>
-            )}
-        </Modal>
+
+                        {canEditBatch && (
+                            <div className="space-y-3">
+                                <h3 className="font-semibold dark:text-white">Add student to this batch</h3>
+
+                                {!canAddHere ? (
+                                    <p className="text-sm text-gray-500 dark:text-gray-400">
+                                        This batch is full. Increase the seats or remove a student to add someone.
+                                    </p>
+                                ) : (
+                                    <>
+                                        <div className="flex gap-2">
+                                            {canCreate && (
+                                                <button
+                                                    type="button"
+                                                    onClick={() => setAddTab("walkin")}
+                                                    className={`px-4 py-1.5 rounded-lg text-sm font-medium cursor-pointer border ${addTab === "walkin"
+                                                        ? "bg-yellow-500 text-gray-900 border-yellow-500"
+                                                        : "border-gray-300 dark:border-gray-700 text-gray-600 dark:text-gray-300"
+                                                        }`}
+                                                >
+                                                    New walk-in student
+                                                </button>
+                                            )}
+                                            <button
+                                                type="button"
+                                                onClick={() => setAddTab("existing")}
+                                                className={`px-4 py-1.5 rounded-lg text-sm font-medium cursor-pointer border ${addTab === "existing"
+                                                    ? "bg-yellow-500 text-gray-900 border-yellow-500"
+                                                    : "border-gray-300 dark:border-gray-700 text-gray-600 dark:text-gray-300"
+                                                    }`}
+                                            >
+                                                Existing registration
+                                            </button>
+                                        </div>
+
+                                        {addTab === "walkin" && canCreate && batch && (
+                                            <WalkInStudentForm
+                                                batch={batch}
+                                                onAdded={() => {
+                                                    onChanged();
+                                                    load();
+                                                }}
+                                            />
+                                        )}
+
+                                        {(addTab === "existing" || !canCreate) && (
+                                            <div className="space-y-3">
+                                                <input
+                                                    type="text"
+                                                    className={inputClass}
+                                                    placeholder="Search by name, mobile, email or enrollment ID (min 2 letters)"
+                                                    value={searchText}
+                                                    onChange={(e) => setSearchText(e.target.value)}
+                                                />
+
+                                                <p className="text-xs text-gray-500 dark:text-gray-400">
+                                                    {searchText.trim().length >= 2
+                                                        ? searching
+                                                            ? "Searching..."
+                                                            : `${searchResults.length} student(s) found (only students without a batch are listed)`
+                                                        : `Paid students waiting for a batch (${paidWaiting.length})`}
+                                                </p>
+
+                                                {candidates.length > 0 && (
+                                                    <div className="rounded-lg border border-gray-200 dark:border-gray-700 divide-y divide-gray-200 dark:divide-gray-700 max-h-60 overflow-y-auto">
+                                                        {candidates.map((s) => (
+                                                            <div
+                                                                key={s.rpcEnrollId}
+                                                                className="flex items-center justify-between gap-3 px-3 py-2 text-sm dark:text-gray-200"
+                                                            >
+                                                                <div>
+                                                                    <p className="font-medium">
+                                                                        {s.username} <span className="text-gray-500">({s.enrollmentId})</span>
+                                                                    </p>
+                                                                    <p className="text-xs text-gray-500 dark:text-gray-400">
+                                                                        {s.mobile} · {visibleEmail(s.email)}
+                                                                    </p>
+                                                                </div>
+                                                                <div className="flex items-center gap-3">
+                                                                    {paymentBadge(s)}
+                                                                    <button
+                                                                        type="button"
+                                                                        disabled={working}
+                                                                        onClick={() => handleAdd(s)}
+                                                                        className="px-3 py-1 rounded-lg bg-yellow-500 text-gray-900 font-semibold cursor-pointer disabled:opacity-50"
+                                                                    >
+                                                                        Add
+                                                                    </button>
+                                                                </div>
+                                                            </div>
+                                                        ))}
+                                                    </div>
+                                                )}
+                                            </div>
+                                        )}
+                                    </>
+                                )}
+                            </div>
+                        )}
+                    </div>
+                )}
+            </Modal>
             {confirmation && (
                 <ConfirmationPopup
                     open

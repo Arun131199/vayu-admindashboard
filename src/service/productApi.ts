@@ -48,6 +48,13 @@ export interface ProductPayload {
   newArrivalDays?: number;
 }
 
+export interface OdooProductStock {
+  id: number;
+  name: string;
+  qty_available: number;
+  active: boolean;
+}
+
 export const getAllProducts = async (): Promise<ProductRow[]> => {
   const res = await api.get("v1/products");
   return res.data?.data ?? [];
@@ -119,4 +126,14 @@ export const markNewArrival = async (id: number, days: number = 30) => {
 export const removeNewArrival = async (id: number) => {
   const res = await api.delete(`v1/products/${id}/new-arrival`);
   return res.data;
+};
+
+export const getOdooProducts = async (): Promise<OdooProductStock[]> => {
+  const res = await api.get("v1/odoo/products");
+  const products = Array.isArray(res.data)? res.data: res.data?.data;
+  if (!Array.isArray(products)) {
+    throw new Error("Invalid Odoo products response");
+  }
+
+  return products;
 };

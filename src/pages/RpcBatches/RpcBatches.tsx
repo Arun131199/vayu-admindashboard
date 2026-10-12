@@ -16,7 +16,7 @@ import {
     getUnassignedRpcStudents,
     type RpcBatch,
 } from "../../service/rpcBatchApi";
-import { dayLabel, formatBatchDate } from "../../utils/rpcBatchDate";
+import { formatBatchDate, parseISODate } from "../../utils/rpcBatchDate";
 
 type Filter = "upcoming" | "past" | "all";
 
@@ -175,9 +175,10 @@ export default function RpcBatches() {
                     <table className="w-full text-sm text-left dark:text-gray-200">
                         <thead className="bg-gray-50 dark:bg-gray-800">
                             <tr>
-                                <th className="px-3 py-3">Batch Date</th>
+                                <th className="px-3 py-3">Batch</th>
+                                <th className="px-3 py-3">Date</th>
                                 <th className="px-3 py-3">Day</th>
-                                <th className="px-3 py-3 min-w-[160px]">Seats (Booked / Total)</th>
+                                <th className="px-3 py-3 min-w-40">Seats (Booked / Total)</th>
                                 <th className="px-3 py-3">Available</th>
                                 <th className="px-3 py-3">Status</th>
                                 <th className="px-3 py-3">Actions</th>
@@ -186,24 +187,30 @@ export default function RpcBatches() {
                         <tbody>
                             {loading && batches.length === 0 && (
                                 <tr>
-                                    <td colSpan={6} className="px-3 py-6 text-center text-gray-500">Loading...</td>
+                                    <td colSpan={7} className="px-3 py-6 text-center text-gray-500">Loading...</td>
                                 </tr>
                             )}
                             {!loading && visible.length === 0 && (
                                 <tr>
-                                    <td colSpan={6} className="px-3 py-6 text-center text-gray-500">
+                                    <td colSpan={7} className="px-3 py-6 text-center text-gray-500">
                                         No batches found.{canWrite ? " Use \"Generate Batches\" to create them." : ""}
                                     </td>
                                 </tr>
                             )}
                             {visible.map((batch) => {
+                                const batchDay = parseISODate(batch.batchDate).toLocaleDateString("en-IN", {
+                                    weekday: "long",
+                                });
                                 const percent = batch.maxStudents > 0
                                     ? Math.min(100, Math.round((batch.bookedStudents / batch.maxStudents) * 100))
                                     : 0;
                                 return (
                                     <tr key={batch.id} className="border-t border-gray-200 dark:border-gray-700">
-                                        <td className="px-3 py-3 font-medium">{formatBatchDate(batch.batchDate)}</td>
-                                        <td className="px-3 py-3">{dayLabel(batch.batchDay)}</td>
+                                        <td className="px-3 py-3 font-semibold">
+                                            {batch.batchName || `${batchDay} Batch`}
+                                        </td>
+                                        <td className="px-3 py-3">{formatBatchDate(batch.batchDate)}</td>
+                                        <td className="px-3 py-3">{batchDay}</td>
                                         <td className="px-3 py-3">
                                             <div className="flex items-center gap-3">
                                                 <div className="w-24 bg-gray-200 rounded-full h-2">

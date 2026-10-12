@@ -1,14 +1,14 @@
 import axios from "axios";
 import api from "./api";
 
-export type BatchDay = "MONDAY" | "THURSDAY";
+
 export type SlotStatus = "AVAILABLE" | "FULL";
 export type PaymentStatus = "PENDING" | "SUCCESS" | "FAILED" | "REFUNDED";
 
 export interface RpcBatch {
   id: number;
   batchDate: string; // YYYY-MM-DD
-  batchDay: BatchDay;
+  batchName: string;
   maxStudents: number;
   bookedStudents: number;
   availableSeats: number;
@@ -24,7 +24,6 @@ export interface RpcBatchStudent {
   mobile: string;
   paymentStatus: PaymentStatus;
   enrollmentStatus: string | null;
-  // true = student chose this batch but has not paid yet (seat is only held)
   onHold: boolean;
 }
 
@@ -36,7 +35,7 @@ export interface RpcBatchDetail {
 export interface GenerateBatchPayload {
   startDate: string;
   endDate: string;
-  days: BatchDay[];
+  batchName: string;
   maxStudents: number;
 }
 
