@@ -4,10 +4,11 @@ import api from "./api";
 
 export type SlotStatus = "AVAILABLE" | "FULL";
 export type PaymentStatus = "PENDING" | "SUCCESS" | "FAILED" | "REFUNDED";
+export type BatchDay = "MONDAY" | "THURSDAY";
 
 export interface RpcBatch {
   id: number;
-  batchDate: string; // YYYY-MM-DD
+  batchDate: string; 
   batchName: string;
   maxStudents: number;
   bookedStudents: number;
@@ -35,7 +36,7 @@ export interface RpcBatchDetail {
 export interface GenerateBatchPayload {
   startDate: string;
   endDate: string;
-  batchName: string;
+  days: BatchDay[];
   maxStudents: number;
 }
 

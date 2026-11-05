@@ -11,7 +11,6 @@ import { formatBatchDate, parseISODate, todayISO } from "../../utils/rpcBatchDat
 
 type Props = {
     open: boolean;
-    // null => create a new batch, otherwise edit the seats of this batch
     batch: RpcBatch | null;
     onClose: () => void;
     onDone: () => void;
@@ -81,7 +80,7 @@ export default function BatchFormModal({ open, batch, onClose, onDone }: Props) 
                     <div className="text-sm dark:text-gray-200">
                         <p>
                             <span className="font-semibold">{formatBatchDate(batch.batchDate)}</span> (
-                            {batch.batchDay.charAt(0) + batch.batchDay.slice(1).toLowerCase()})
+                            {batch.batchDate.charAt(0) + batch.batchDate.slice(1).toLowerCase()})
                         </p>
                         <p className="text-gray-500 dark:text-gray-400">
                             {batch.bookedStudents} student(s) already booked, so seats cannot go below{" "}

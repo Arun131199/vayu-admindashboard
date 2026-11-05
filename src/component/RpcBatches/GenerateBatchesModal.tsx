@@ -32,7 +32,6 @@ export default function GenerateBatchesModal({ open, onClose, onDone }: Props) {
     const [days, setDays] = useState<BatchDay[]>(ALL_DAYS);
     const [maxStudents, setMaxStudents] = useState<number>(5);
     const [saving, setSaving] = useState(false);
-
     const endDate = useMemo(() => {
         if (!startDate) return "";
         return toISODate(addMonthsMinusOneDay(parseISODate(startDate), months));
