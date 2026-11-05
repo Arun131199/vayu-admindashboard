@@ -25,7 +25,7 @@ import { getAllLeadAssignments, type LeadAssignment, type LeadType } from "../..
 import { useAuth } from "../../../context/AuthContext";
 import { getMyAssignedLeads } from "../../../service/rpcApi";
 import { getMyLeadIds } from "../../../service/leadApi";
-
+import CourseEnrollmentManagement from "../../../component/CourseEnrollmentManagement";
 import { exportOrders, importOrders } from "../../../service/orderApi";
 import { exportServiceEnrollments, importServiceEnrollments, } from "../../../service/serviceEnrollmentApi";
 import { exportCourseEnrollments, importCourseEnrollments } from "../../../service/courseEnrollmentApi";
@@ -593,10 +593,10 @@ export default function BookingMain() {
                 return (
                     <span
                         className={`inline-flex min-w-24 justify-center rounded-full px-3 py-1 text-xs font-semibold ${status === "SUCCESS"
-                                ? "bg-green-100 text-green-700"
-                                : status === "FAILED" || status === "REFUNDED"
-                                    ? "bg-red-100 text-red-700"
-                                    : "bg-yellow-100 text-yellow-700"
+                            ? "bg-green-100 text-green-700"
+                            : status === "FAILED" || status === "REFUNDED"
+                                ? "bg-red-100 text-red-700"
+                                : "bg-yellow-100 text-yellow-700"
                             }`}
                     >
                         {status === "SUCCESS"
@@ -990,25 +990,28 @@ export default function BookingMain() {
                             />
                         )}
                         {activeTab === "courses" && (
-                            <Table
-                                data={courseEnrollments.filter((c) => !archivedIds.has(c.id))}
-                                columns={courseColumns}
-                                rowKey={(row) => String(row.id)}
-                                mode="client"
-                                dateFilterAccessor="enrolledAt"
-                                loading={loading}
-                                tableActionFeatures={tableActionFeatures}
-                                showRowActions={true}
-                                onRefresh={() => handleRefersh()}
-                                onViewRow={(row) => navigate(`../booking_enquiry/view-booking/${row.id}`, { state: { type: "course", data: row } })}
-                                onExportFile={async (format) => { await exportCourseEnrollments(format.toUpperCase() as "EXCEL" | "PDF" | "CSV"); }}
-                                onImportFile={async (file) => { await importCourseEnrollments(file); await loadCourseEnrollments(); }}
-                                onArchiveSelected={async (rows) => {
-                                    await archiveRecords("COURSE", rows.map((row) => row.id));
-                                    await loadArchivedIds("courses");
-                                }}
-                                onShowArchive={handleShowArchive}
-                            />
+                            <div>
+                                <Table
+                                    data={courseEnrollments.filter((c) => !archivedIds.has(c.id))}
+                                    columns={courseColumns}
+                                    rowKey={(row) => String(row.id)}
+                                    mode="client"
+                                    dateFilterAccessor="enrolledAt"
+                                    loading={loading}
+                                    tableActionFeatures={tableActionFeatures}
+                                    showRowActions={true}
+                                    onRefresh={() => handleRefersh()}
+                                    onViewRow={(row) => navigate(`../booking_enquiry/view-booking/${row.id}`, { state: { type: "course", data: row } })}
+                                    onExportFile={async (format) => { await exportCourseEnrollments(format.toUpperCase() as "EXCEL" | "PDF" | "CSV"); }}
+                                    onImportFile={async (file) => { await importCourseEnrollments(file); await loadCourseEnrollments(); }}
+                                    onArchiveSelected={async (rows) => {
+                                        await archiveRecords("COURSE", rows.map((row) => row.id));
+                                        await loadArchivedIds("courses");
+                                    }}
+                                    onShowArchive={handleShowArchive}
+                                />
+                                < CourseEnrollmentManagement />
+                            </div>
                         )}
                         {activeTab === "rpc" && (
                             <Table

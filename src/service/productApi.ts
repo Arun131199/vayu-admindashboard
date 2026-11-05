@@ -3,6 +3,7 @@ import api from "./api";
 export interface ProductRow {
   id: number;
   productId: string;
+  odooProductId: number | null;
   productName: string;
   description: string;
   price: number;

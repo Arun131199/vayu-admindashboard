@@ -9,6 +9,9 @@ import { defaultTableActionFeatures, type TableActionFeatures } from "../../../u
 import ToggleButton from "../../../component/Buttons/ToggleButton";
 import GridCard from "../../../component/Cards/GridCard";
 import StatusCard from "../../../component/Cards/StatusCard";
+import { Layers3 } from "lucide-react";
+import GenerateCourseBatchesModal from "./GenerateCourseBatchesModal";
+
 import {
     getAllCourses,
     getArchivedCourses,
@@ -30,6 +33,12 @@ export default function CoursesMain() {
     const viewFormParams = searchParams.get("view") || "Grid View";
     const [chooseView, setChooseView] = useState(viewFormParams);
     const [dataMode, setDataMode] = useState<"live" | "archived">("live");
+
+    const [batchModalCourse, setBatchModalCourse] = useState<{
+        id: number;
+        name: string;
+    } | null>(null);
+
 
     const canWrite = permissions?.includes("COURSE_WRITE");
     const canUpdate = permissions?.includes("COURSE_UPDATE");
@@ -294,6 +303,23 @@ export default function CoursesMain() {
                         onExportFile={handleExportFile}
                         onRefresh={() => { loadCourses("live"); loadStats(); }}
                         showRowActions={true}
+                        renderRowActions={(row) => (
+                            <div className="flex items-center gap-2">
+                                {canWrite && (
+                                    <Button
+                                        buttonText="Generate Batches"
+                                        icon={Layers3}
+                                        varient="primary"
+                                        onClick={() =>
+                                            setBatchModalCourse({
+                                                id: row.id,
+                                                name: row.courseName,
+                                            })
+                                        }
+                                    />
+                                )}
+                            </div>
+                        )}
                     />
                 ) : (
                     <Table<CourseRow>
@@ -317,6 +343,19 @@ export default function CoursesMain() {
                     />
                 )}
             </section>
+
+
+            {batchModalCourse && (
+                <GenerateCourseBatchesModal
+                    courseId={batchModalCourse.id}
+                    courseName={batchModalCourse.name}
+                    onClose={() => setBatchModalCourse(null)}
+                    onSuccess={() => {
+                        setBatchModalCourse(null);
+                    }}
+                />
+            )}
+
         </main>
     );
 }

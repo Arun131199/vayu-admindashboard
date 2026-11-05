@@ -19,6 +19,7 @@ import Calendar from "../pages/Calendar/Calendar";
 import Tasks from "../pages/Tasks/Tasks";
 import Notifications from "../pages/Notifications/Notifications";
 import RpcBatches from "../pages/RpcBatches/RpcBatches";
+import CourseBatches from "../pages/CourseBatches/CourseBatches";
 
 
 const mainRoute = [
@@ -54,6 +55,10 @@ const mainRoute = [
         {
           path:"rpc_batches",
           Component:RpcBatches
+        },
+        {
+          path:"course_batches",
+          Component:CourseBatches
         },
        ...projectClientRoutes,
         {

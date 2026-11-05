@@ -23,6 +23,9 @@ export interface CourseEnrollmentRow {
   paymentReference: string;
   paymentStatus: string;
   adminNotes: string;
+  batchSlotId: number | null;
+  batchStartDate: string | null;
+  slotOnHold: boolean | null;
 }
 
 export const getAllCourseEnrollments = async (): Promise<CourseEnrollmentRow[]> => {

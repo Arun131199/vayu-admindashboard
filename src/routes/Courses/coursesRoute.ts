@@ -1,3 +1,4 @@
+import CourseEnrollmentManagement from "../../component/CourseEnrollmentManagement";
 import Courses from "../../pages/Courses/Courses";
 import CourseDetails from "../../pages/Courses/details/CourseDetails";
 import AddCourse from "../../pages/Courses/main/AddCourse";
@@ -23,7 +24,11 @@ const coursesRoute=[
             {
                 path:":courseId",
                 Component:CourseDetails
-            }
+            },
+            {
+  path: "course-enrollment-management",
+  Component: CourseEnrollmentManagement,
+},
         ]
     }
 ]

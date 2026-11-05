@@ -1,4 +1,4 @@
-import { Bell, CalendarClock, CalendarDays, ClipboardList, FingerprintPattern, FolderKanban, GalleryThumbnails, GraduationCap, HandPlatter, House, LayoutDashboard, MessageCircleMore, Package, Settings, Shield, User2, Users } from "lucide-react";
+import { Bell, CalendarCheck, CalendarClock, CalendarDays, ClipboardList, FingerprintPattern, FolderKanban, GalleryThumbnails, GraduationCap, HandPlatter, House, LayoutDashboard, MessageCircleMore, Package, Settings, Shield, User2, Users } from "lucide-react";
 import BookingAndEnquiry from "../pages/BookingAndEnquiry/BookingAndEnquiry";
 import Dashboard from "../pages/Dashboard/Dashboard";
 import Products from "../pages/Products/Products";
@@ -16,6 +16,7 @@ import Calendar from "../pages/Calendar/Calendar";
 import Tasks from "../pages/Tasks/Tasks";
 import Notifications from "../pages/Notifications/Notifications";
 import RpcBatches from "../pages/RpcBatches/RpcBatches";
+import CourseBatches from "../pages/CourseBatches/CourseBatches";
 
 export const routesConfig = [
   {
@@ -66,6 +67,13 @@ export const routesConfig = [
     icon: CalendarClock,
     element: RpcBatches,
     moduleKey: "RPC",
+  },
+  {
+    name: "Course Batches",
+    path: "course_batches",
+    icon: CalendarCheck,
+    element: CourseBatches,
+    moduleKey: "COURSE_ENROLLMENT",
   },
   {
     name: "Project & Clients",
