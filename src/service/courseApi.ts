@@ -173,3 +173,9 @@ export const getArchivedCourses = async (): Promise<CourseRow[]> => {
   const res = await api.get("v1/courses/archived");
   return res.data?.data ?? [];
 };
+
+
+export const reorderCourses = async (courseIds: number[]) => {
+    const res = await api.put("v1/courses/reorder", {courseIds,});
+    return res.data;
+};

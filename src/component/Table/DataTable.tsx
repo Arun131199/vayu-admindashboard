@@ -1,11 +1,12 @@
 import { ChevronDown, ChevronUp } from "lucide-react";
 import { useEffect, useMemo } from "react";
-import type { AdvancedFilterRule, ColumnDef, TableQuery } from "./tableTypes";
+import { TABLE_PAGE_SIZE_OPTIONS, type AdvancedFilterRule, type ColumnDef, type TableQuery } from "./tableTypes";
 
 type DataTableProps<T> = {
     mode?: "client" | "server";
     data: T[];
     columns: ColumnDef<T>[];
+    searchColumns?: ColumnDef<T>[];
     rowKey: (row: T) => string;
     dateFilterAccessor?: keyof T;
     loading?: boolean;
@@ -72,6 +73,7 @@ export default function DataTable<T>({
     mode = "client",
     data,
     columns,
+    searchColumns = columns,
     rowKey,
     dateFilterAccessor,
     loading = false,
@@ -95,12 +97,12 @@ export default function DataTable<T>({
         let next = [...data];
 
         if (query.search.trim()) {
-            const needle = query.search.toLowerCase();
+            const needle = query.search.trim().toLowerCase();
             next = next.filter((row) => {
-                const haystack = columns
+                const haystack = searchColumns
                     .map((col) => {
-                        if (col.cell) return safeString(col.cell(row));
                         if (col.accessor) return safeString(getColumnValue(row, col));
+                        if (col.cell) return safeString(col.cell(row));
                         return "";
                     })
                     .join(" ")
@@ -128,7 +130,7 @@ export default function DataTable<T>({
         }
 
         return next;
-    }, [advancedFilters, columns, data, dateFilterAccessor, mode, query.dateFrom, query.dateTo, query.search]);
+    }, [advancedFilters, columns, data, dateFilterAccessor, mode, query.dateFrom, query.dateTo, query.search, searchColumns]);
 
     const effectiveTotal = mode === "server" ? (totalCount ?? data.length) : clientFiltered.length;
     const totalPages = Math.max(1, Math.ceil(effectiveTotal / query.pageSize));
@@ -144,40 +146,7 @@ export default function DataTable<T>({
     const clientProcessed = useMemo(() => {
         if (mode !== "client") return data;
 
-        let next = [...clientFiltered];
-
-        if (query.search.trim()) {
-            const needle = query.search.toLowerCase();
-            next = next.filter((row) => {
-                const haystack = columns
-                    .map((col) => {
-                        if (col.cell) return safeString(col.cell(row));
-                        if (col.accessor) return safeString(getColumnValue(row, col));
-                        return "";
-                    })
-                    .join(" ")
-                    .toLowerCase();
-                return haystack.includes(needle);
-            });
-        }
-
-        if (advancedFilters.length > 0) {
-            next = next.filter((row) =>
-                advancedFilters.every((rule) => matchesAdvancedFilter(row, columns, rule))
-            );
-        }
-
-        if (dateFilterAccessor && (query.dateFrom || query.dateTo)) {
-            next = next.filter((row) => {
-                const rowDate = safeString(getAccessorValue(row, dateFilterAccessor));
-                if (!rowDate) return false;
-
-                const matchesFrom = !query.dateFrom || rowDate >= query.dateFrom;
-                const matchesTo = !query.dateTo || rowDate <= query.dateTo;
-
-                return matchesFrom && matchesTo;
-            });
-        }
+        const next = [...clientFiltered];
 
         if (query.sortKey) {
             const sortCol = columns.find((c) => c.key === query.sortKey);
@@ -202,7 +171,7 @@ export default function DataTable<T>({
         const start = (query.page - 1) * query.pageSize;
         const end = start + query.pageSize;
         return next.slice(start, end);
-    }, [advancedFilters, columns, data, dateFilterAccessor, mode, query.dateFrom, query.dateTo, query.page, query.pageSize, query.search, query.sortDir, query.sortKey]);
+    }, [clientFiltered, columns, data, mode, query.page, query.pageSize, query.sortDir, query.sortKey]);
 
     const pageRows = mode === "client" ? clientProcessed : data;
     const pageRowIds = useMemo(() => pageRows.map(rowKey), [pageRows, rowKey]);
@@ -401,7 +370,7 @@ export default function DataTable<T>({
                         value={query.pageSize}
                         onChange={(e) => onQueryChange({ ...query, pageSize: Number(e.target.value), page: 1 })}
                     >
-                        {[10, 20, 50, 100].map((n) => (
+                        {TABLE_PAGE_SIZE_OPTIONS.map((n) => (
                             <option key={n} value={n} className="bg-white text-gray-700 dark:bg-gray-800 dark:text-white">
                                 {n}/page
                             </option>

@@ -327,6 +327,7 @@ export default function CourseBatchDetailModal({
                                         <input
                                             type="text"
                                             className={inputClass}
+                                            id="search-student"
                                             placeholder="Search by name, mobile, email or enrollment ID (min 2 letters)"
                                             value={searchText}
                                             onChange={(e) => setSearchText(e.target.value)}

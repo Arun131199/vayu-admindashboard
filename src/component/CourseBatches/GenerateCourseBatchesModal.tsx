@@ -113,6 +113,7 @@ export default function GenerateCourseBatchesModal({ open, courseId, courseName,
                         <label className={labelClass}>Start date</label>
                         <input
                             type="date"
+                            id="start-date"
                             className={inputClass}
                             value={startDate}
                             min={todayISO()}
@@ -145,6 +146,7 @@ export default function GenerateCourseBatchesModal({ open, courseId, courseName,
                             <label key={day} className="flex items-center gap-2 cursor-pointer dark:text-gray-200">
                                 <input
                                     type="checkbox"
+                                    id={`day-${day}`}
                                     checked={days.includes(day)}
                                     onChange={() => toggleDay(day)}
                                 />
@@ -158,6 +160,7 @@ export default function GenerateCourseBatchesModal({ open, courseId, courseName,
                     <label className={labelClass}>Seats per batch</label>
                     <input
                         type="number"
+                        id="max-students"
                         min={1}
                         max={100}
                         className={inputClass}

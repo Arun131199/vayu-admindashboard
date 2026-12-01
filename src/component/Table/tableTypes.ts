@@ -1,5 +1,7 @@
 import type React from "react";
 
+export const TABLE_PAGE_SIZE_OPTIONS = [10, 20, 50, 100] as const;
+
 export type SortDirection = "asc" | "desc";
 
 export type FilterOperator = "contains" | "equals" | "startsWith" | "endsWith" | "notEquals";

@@ -1,4 +1,4 @@
-import { Bell, CalendarCheck, CalendarClock, CalendarDays, ClipboardList, FingerprintPattern, FolderKanban, GalleryThumbnails, GraduationCap, HandPlatter, House, LayoutDashboard, MessageCircleMore, Package, Settings, Shield, User2, Users } from "lucide-react";
+import { Bell, BellRing, BookOpenCheck, CalendarCheck, CalendarClock, CalendarDays, CircleUserRound, ClipboardList, FingerprintPattern, FolderKanban, GalleryThumbnails, GraduationCap, HandPlatter, House, LayoutDashboard, MessageCircleMore, Package, Scale, Settings, Shield, User2, Users } from "lucide-react";
 import BookingAndEnquiry from "../pages/BookingAndEnquiry/BookingAndEnquiry";
 import Dashboard from "../pages/Dashboard/Dashboard";
 import Products from "../pages/Products/Products";
@@ -17,6 +17,9 @@ import Tasks from "../pages/Tasks/Tasks";
 import Notifications from "../pages/Notifications/Notifications";
 import RpcBatches from "../pages/RpcBatches/RpcBatches";
 import CourseBatches from "../pages/CourseBatches/CourseBatches";
+import MobileUsersPage from "../pages/MobileUsers/MobileUsersPage";
+import PushNotifications from "../pages/PushNotifications/Notifications";
+import NotificationRules from "../pages/PushNotifications/NotificationRules";
 
 export const routesConfig = [
   {
@@ -81,6 +84,34 @@ export const routesConfig = [
     icon: FolderKanban,
     element: ProjectAndClient,
     moduleKey: "PROJECT",
+  },
+  {
+    name: "Mobile Users",
+    path: "mobile-users",
+    icon: CircleUserRound,
+    element: MobileUsersPage,
+    moduleKey: "USER",
+  },
+  {
+    name:"Test",
+    path:"test",
+    icon:BookOpenCheck,
+    element:BookingAndEnquiry,
+    moduleKey: undefined
+  },
+  {
+    name:"Push Notification",
+    path:"push-notification",
+    icon:BellRing,
+    element:PushNotifications,
+    moduleKey:undefined
+  },
+  {
+    name:"Notification Rules",
+    path:"notification-rules",
+    icon:Scale,
+    element:NotificationRules,
+    moduleKey:undefined
   },
   {
     name: "User Management",

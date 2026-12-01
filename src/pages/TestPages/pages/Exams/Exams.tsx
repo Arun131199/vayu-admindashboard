@@ -1,0 +1,213 @@
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { toast } from "sonner";
+import AllInputFields from "../../../../component/AllInputFields/AllInputFields";
+import Button from "../../../../component/Buttons/Button";
+import Table from "../../../../component/Table/Table";
+import type { ColumnDef } from "../../../../component/Table/tableTypes";
+import type { ExamInterface } from "../../../../utils/examsInterface";
+import {
+    changeExamStatus,
+    createExam,
+    getErrorMessage,
+    listExams,
+    type ExamResponse,
+    type ExamStatus,
+} from "../../../../utils/examApi";
+
+const DEFAULT_PRICE = 100;
+
+const emptyExam: ExamInterface = {
+    title: "",
+    category: "",
+    question_count: 0,
+    duration: 0,
+};
+
+export default function Exams() {
+    const [exams, setExams] = useState<ExamInterface>(emptyExam);
+    const [price, setPrice] = useState<number>(DEFAULT_PRICE);
+    const [examList, setExamList] = useState<ExamResponse[]>([]);
+    const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
+
+    const loadExams = useCallback(async () => {
+        try {
+            const page = await listExams();
+            setExamList(page?.content ?? []);
+        } catch (error) {
+            console.error(error);
+            toast.error(getErrorMessage(error));
+        }
+    }, []);
+
+    useEffect(() => {
+        loadExams();
+    }, [loadExams]);
+
+    const handleStatusChange = useCallback(
+        async (id: number, status: ExamStatus) => {
+            try {
+                await changeExamStatus(id, status);
+                toast.success(`Exam status changed to ${status} `);
+                await loadExams();
+            } catch (error) {
+                console.error(error);
+                toast.error(getErrorMessage(error));
+            }
+        },
+        [loadExams]
+    );
+
+    const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
+        e.preventDefault();
+        setIsSubmitting(true);
+        try {
+            await createExam({
+                title: exams.title,
+                category: exams.category,
+                questionCount: exams.question_count,
+                durationMinutes: exams.duration,
+                price,
+                isDefaultForNewUsers: true,
+            });
+            toast.success("Exam Created Successfully");
+            setExams(emptyExam);
+            setPrice(DEFAULT_PRICE);
+            await loadExams();
+        } catch (error) {
+            console.error(error);
+            toast.error(getErrorMessage(error));
+        } finally {
+            setIsSubmitting(false);
+        }
+    };
+
+    const columns = useMemo<ColumnDef<ExamResponse>[]>(
+        () => [
+            { key: "title", header: "Title", accessor: "title", sortable: true },
+            { key: "category", header: "Category", accessor: "category", sortable: true },
+            {
+                key: "questions",
+                header: "Questions",
+                accessor: "uploadedQuestions",
+                cell: (row) => (
+                    <span className={row.uploadedQuestions < row.questionCount ? "text-red-600 font-semibold" : ""}>
+                        {row.uploadedQuestions} / {row.questionCount}
+                    </span>
+                ),
+            },
+            { key: "duration", header: "Duration (min)", accessor: "durationMinutes", sortable: true },
+            { key: "price", header: "Price (₹)", accessor: "price", sortable: true },
+            {
+                key: "status",
+                header: "Status",
+                accessor: "status",
+                sortable: true,
+                cell: (row) => (
+                    <span
+                        className={`inline-flex rounded-full px-3 py-1 text-xs font-semibold ${row.status === "LIVE"
+                            ? "bg-green-100 text-green-700"
+                            : row.status === "CLOSED"
+                                ? "bg-red-100 text-red-700"
+                                : "bg-gray-100 text-gray-700"
+                            }`}
+                    >
+                        {row.status}
+                    </span>
+                ),
+            },
+            {
+                key: "actions",
+                header: "Actions",
+                accessor: "id",
+                cell: (row) => (
+                    <div className="flex gap-2">
+                        {row.status !== "LIVE" && (
+                            <button
+                                type="button"
+                                className="rounded-md bg-green-600 px-3 py-1 text-xs font-semibold text-white hover:bg-green-700"
+                                onClick={() => handleStatusChange(row.id, "LIVE")}
+                            >
+                                Go Live
+                            </button>
+                        )}
+                        {row.status === "LIVE" && (
+                            <button
+                                type="button"
+                                className="rounded-md bg-red-600 px-3 py-1 text-xs font-semibold text-white hover:bg-red-700"
+                                onClick={() => handleStatusChange(row.id, "CLOSED")}
+                            >
+                                Close
+                            </button>
+                        )}
+                    </div>
+                ),
+            },
+        ],
+        [handleStatusChange]
+    );
+
+    return (
+        <main className="flex flex-col gap-4">
+            <section className="bg-gray-100 p-4 rounded-md shadow-xl border border-gray-200 flex flex-col gap-5">
+                <h1 className="text-lg font-semibold">Create Exam</h1>
+                <form onSubmit={handleSubmit} className="flex flex-col items-start gap-4">
+                    <AllInputFields
+                        name="title"
+                        label="Title"
+                        type="text"
+                        onChange={(e) => setExams((prev) => ({ ...prev, title: e.target.value }))}
+                        required
+                        placeholder="Enter title of the exam"
+                        value={exams.title}
+                    />
+                    <AllInputFields
+                        name="category"
+                        label="Category"
+                        type="text"
+                        onChange={(e) => setExams((prev) => ({ ...prev, category: e.target.value }))}
+                        required
+                        placeholder="Enter category of the Exam"
+                        value={exams.category}
+                    />
+                    <AllInputFields
+                        label="Question Count"
+                        name="question_count"
+                        onChange={(e) => setExams((prev) => ({ ...prev, question_count: Number(e.target.value) }))}
+                        value={exams.question_count}
+                        placeholder="Enter the question count"
+                        required
+                        type="number"
+                    />
+                    <AllInputFields
+                        label="Duration"
+                        name="duration"
+                        onChange={(e) => setExams((prev) => ({ ...prev, duration: Number(e.target.value) }))}
+                        placeholder="Enter the Exam duration ( mins )"
+                        type="number"
+                        required
+                        value={exams.duration}
+                    />
+                    <AllInputFields
+                        label="Price (₹)"
+                        name="price"
+                        onChange={(e) => setPrice(Number(e.target.value))}
+                        placeholder="Enter the exam fee"
+                        type="number"
+                        required
+                        value={price}
+                    />
+                    <Button buttonText={isSubmitting ? "Saving..." : "Submit"} type="submit" />
+                </form>
+            </section>
+            <section>
+                <Table<ExamResponse>
+                    mode="server"
+                    columns={columns}
+                    data={examList}
+                    onRefresh={loadExams}
+                    rowKey={(row) => String(row.id)}
+                />
+            </section>
+        </main>
+    );
+}

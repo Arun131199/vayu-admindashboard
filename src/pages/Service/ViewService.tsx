@@ -84,25 +84,14 @@ export default function ViewService() {
 
                     <p className="max-w-4xl text-gray-600 dark:text-gray-300">{service.aboutService}</p>
 
-                    <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+                    <div className=" gap-4 md:grid-cols-3">
                         <div className="rounded-lg border border-gray-200 p-4 dark:border-gray-700">
                             <p className="mb-2 text-sm font-semibold text-gray-500 dark:text-gray-400">Use Cases</p>
                             <ul className="list-disc pl-4 text-gray-800 dark:text-white">
                                 {service.useCases?.map((u, i) => <li key={i}>{u}</li>)}
                             </ul>
                         </div>
-                        <div className="rounded-lg border border-gray-200 p-4 dark:border-gray-700">
-                            <p className="mb-2 text-sm font-semibold text-gray-500 dark:text-gray-400">Traditional Specification</p>
-                            <ul className="list-disc pl-4 text-gray-800 dark:text-white">
-                                {service.traditionalSpecific?.map((u, i) => <li key={i}>{u}</li>)}
-                            </ul>
-                        </div>
-                        <div className="rounded-lg border border-gray-200 p-4 dark:border-gray-700">
-                            <p className="mb-2 text-sm font-semibold text-gray-500 dark:text-gray-400">Drone Specification</p>
-                            <ul className="list-disc pl-4 text-gray-800 dark:text-white">
-                                {service.droneSpecific?.map((u, i) => <li key={i}>{u}</li>)}
-                            </ul>
-                        </div>
+                        
                     </div>
 
                     <div className="flex items-center gap-2 text-sm text-gray-500 dark:text-gray-400">

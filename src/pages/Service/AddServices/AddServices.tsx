@@ -111,16 +111,7 @@ export default function AddServices() {
             name: "useCases", required: true, type: "textarea", isDropDown: false, icon: Text,
             onChange: handleOnchange, value: formData.useCases,
         },
-        {
-            id: 6, label: "Traditional Specification (one per line)", labelFor: "traditionalSpecific", placeholder: "e.g. Manual operation",
-            name: "traditionalSpecific", required: true, type: "textarea", isDropDown: false, icon: Text,
-            onChange: handleOnchange, value: formData.traditionalSpecific,
-        },
-        {
-            id: 7, label: "Drone Specification (one per line)", labelFor: "droneSpecific", placeholder: "e.g. Autonomous flight",
-            name: "droneSpecific", required: true, type: "textarea", isDropDown: false, icon: Text,
-            onChange: handleOnchange, value: formData.droneSpecific,
-        },
+        
     ];
 
     useEffect(() => {

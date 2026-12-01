@@ -23,8 +23,10 @@ import {
     exportCourses,
     type CourseRow,
     type CourseStats,
+    reorderCourses,
 } from "../../../service/courseApi";
 import { useAuth } from "../../../context/AuthContext";
+import CourseReorderBoard from "../../../component/dranAndDropBorad/CourseReorderBoard";
 
 export default function CoursesMain() {
     const navigate = useNavigate();
@@ -235,6 +237,18 @@ export default function CoursesMain() {
         await loadCourses("archived");
     }, [loadCourses]);
 
+
+    const saveCourseOrder = useCallback(async (courseIds: number[]) => {
+        try {
+            await reorderCourses(courseIds);
+            await loadCourses("live");
+        } catch (error) {
+            console.error("Course reorder failed:", error);
+            throw error;
+        }
+    }, [loadCourses]);
+
+
     return (
         <main className="space-y-4">
             <section>
@@ -251,6 +265,7 @@ export default function CoursesMain() {
                             : "Courses hidden from customers — restore anytime"}
                     </p>
                 </div>
+
                 {dataMode === "live" && canWrite && (
                     <Button buttonText="Add New Courses" icon={Plus} varient="primary" onClick={() => navigate("add-course")} />
                 )}
@@ -262,17 +277,30 @@ export default function CoursesMain() {
             {error && <p className="text-red-500">{error}</p>}
 
             <section aria-label={`Courses ${chooseView}`} className="space-y-4">
-                {dataMode === "live" && (
-                    <ToggleButton
-                        buttonTextOne="Grid View"
-                        buttonTextTwo="Table View"
-                        onChange={(value) => {
-                            setChooseView(value);
-                            setSearchParams({ view: value });
-                        }}
+                <div className="flex flex-wrap gap-2">
+                    {["Grid View", "Table View", "Reorder View"].map((view) => (
+                        <button
+                            key={view}
+                            type="button"
+                            onClick={() => {
+                                setChooseView(view);
+                                setSearchParams({ view });
+                            }}
+                            className={`rounded-lg px-4 py-2 text-sm font-medium transition ${chooseView === view
+                                ? "bg-yellow-500 text-black"
+                                : "bg-gray-100 text-gray-700 dark:bg-gray-800 dark:text-white"
+                                }`}
+                        >
+                            {view}
+                        </button>
+                    ))}
+                </div>
+                {dataMode === "live" && chooseView === "Reorder View" ? (
+                    <CourseReorderBoard
+                        courses={allCourses}
+                        onSaveOrder={saveCourseOrder}
                     />
-                )}
-                {dataMode === "live" && chooseView === "Grid View" ? (
+                ) : dataMode === "live" && chooseView === "Grid View" ? (
                     <div className="space-y-5">
                         <div>
                             <StatusCard data={statusData} gridcount={4} loading={statsLoading} />
@@ -342,6 +370,7 @@ export default function CoursesMain() {
                         )}
                     />
                 )}
+
             </section>
 
 

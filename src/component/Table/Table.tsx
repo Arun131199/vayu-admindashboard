@@ -7,8 +7,28 @@ import Modal from "./Modal";
 import TableSkeleton from "./TableSkeleton";
 import UniverselButton from "./TableAction/UniverselButton";
 import TableAction from "./TableAction/TableAction";
-import type { AdvancedFilterRule, ColumnDef, FilterOperator, TableQuery } from "./tableTypes";
+import {
+    TABLE_PAGE_SIZE_OPTIONS,
+    type AdvancedFilterRule,
+    type ColumnDef,
+    type FilterOperator,
+    type TableQuery
+} from "./tableTypes";
 import useInitialLoading from "../../hooks/useInitialLoading";
+
+const PAGE_SIZE_STORAGE_KEY = "vayuratha-admin-table-page-size";
+
+function getInitialPageSize(): number {
+    if (typeof window === "undefined") return 10;
+
+    try {
+        const storedPageSize = Number(window.localStorage.getItem(PAGE_SIZE_STORAGE_KEY));
+        return TABLE_PAGE_SIZE_OPTIONS.find((pageSize) => pageSize === storedPageSize) ?? 10;
+    } catch (error) {
+        console.error("Unable to load table page size preference:", error);
+        return 10;
+    }
+}
 
 type TableProps<T> = {
     mode?: "client" | "server";
@@ -76,21 +96,29 @@ export default function Table<T>({
     const filterContainerRef = useRef<HTMLDivElement | null>(null);
     const dragStateRef = useRef<{ pointerId: number; startX: number; startY: number; originX: number; originY: number } | null>(null);
 
-    const [query, setQuery] = useState<TableQuery>({
+    const [query, setQuery] = useState<TableQuery>(() => ({
         page: 1,
-        pageSize: 10,
+        pageSize: getInitialPageSize(),
         search: "",
         advancedFilters: [],
         dateFrom: "",
         dateTo: "",
         sortKey: "id",
         sortDir: "asc"
-    });
+    }));
 
     const [selectedRowIds, setSelectedRowIds] = useState<Set<string>>(new Set());
     const [visibleColumnKeys, setVisibleColumnKeys] = useState<Set<string>>(
         new Set(columns.map((column) => column.key))
     );
+
+    useEffect(() => {
+        try {
+            window.localStorage.setItem(PAGE_SIZE_STORAGE_KEY, String(query.pageSize));
+        } catch (error) {
+            console.error("Unable to save table page size preference:", error);
+        }
+    }, [query.pageSize]);
 
     const visibleColumns = columns.filter((column) => visibleColumnKeys.has(column.key));
     const canUseDateFilter = Boolean(dateFilterAccessor);
@@ -701,6 +729,7 @@ export default function Table<T>({
                 mode={mode}
                 data={data}
                 columns={visibleColumns}
+                searchColumns={columns}
                 rowKey={rowKey}
                 dateFilterAccessor={dateFilterAccessor}
                 query={query}

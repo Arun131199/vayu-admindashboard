@@ -20,6 +20,10 @@ import Tasks from "../pages/Tasks/Tasks";
 import Notifications from "../pages/Notifications/Notifications";
 import RpcBatches from "../pages/RpcBatches/RpcBatches";
 import CourseBatches from "../pages/CourseBatches/CourseBatches";
+import mobileUsersRoute from "./MobileUsers/mobileUsersRoute";
+import testRoutes from "./TestPage/testRoutes";
+import PushNotifications from "../pages/PushNotifications/Notifications";
+import NotificationRules from "../pages/PushNotifications/NotificationRules";
 
 
 const mainRoute = [
@@ -102,6 +106,16 @@ const mainRoute = [
           path:"notifications",
           Component:Notifications
         },
+        ...mobileUsersRoute,
+        ...testRoutes,
+        {
+          path:"push-notification",
+          Component:PushNotifications
+        },
+        {
+          path:"notification-rules",
+          Component:NotificationRules
+        }
         
     ],
   },

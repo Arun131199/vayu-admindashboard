@@ -98,6 +98,7 @@ export default function CourseBatchFormModal({ open, courseId, courseName, batch
                         <label className={labelClass}>Start date</label>
                         <input
                             type="date"
+                            id="start-date"
                             className={inputClass}
                             value={startDate}
                             min={todayISO()}
@@ -110,6 +111,7 @@ export default function CourseBatchFormModal({ open, courseId, courseName, batch
                     <label className={labelClass}>Seats</label>
                     <input
                         type="number"
+                        id="max-students"
                         className={inputClass}
                         min={isEdit && batch ? Math.max(1, batch.bookedStudents) : 1}
                         max={100}

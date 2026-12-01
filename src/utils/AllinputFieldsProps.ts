@@ -5,7 +5,7 @@ export type allInputFieldsProps = {
   isDropDown?: boolean;
   type?: string;
   placeholder?: string;
-  value?: string;
+  value?: string | number;
   name: string;
   label?: string;
   labelFor?: string;
