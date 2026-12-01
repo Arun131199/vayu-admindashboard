@@ -40,8 +40,6 @@ const routerConfig: RouterConfig[] = [
 ];
 
 export default function MainPage() {
-    const navigate = useNavigate();
-
     return (
         <section className="flex w-full min-h-screen bg-slate-50">
 

@@ -2,7 +2,6 @@
 import { useEffect, useMemo, useState } from "react";
 import Table from "../../../component/Table/Table";
 import type { ColumnDef } from "../../../component/Table/tableTypes";
-import axios from "axios";
 import { useNavigate } from "react-router-dom";
 import { getMobileUsers } from "../../../service/referralCode";
 
@@ -18,8 +17,6 @@ export interface MobileAppUsers {
     referredById: number | null;
     createdAt: string;
 }
-
-const USERS_API_URL = "http://localhost:8083/api/auth/users";
 
 export default function MainPage() {
     const navigate = useNavigate();
