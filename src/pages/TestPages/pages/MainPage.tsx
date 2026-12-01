@@ -5,7 +5,7 @@ import {
     type LucideIcon,
 } from "lucide-react";
 
-import { NavLink, Outlet, useNavigate } from "react-router-dom";
+import { NavLink, Outlet } from "react-router-dom";
 
 interface RouterConfig {
     id: number;

@@ -5,8 +5,6 @@ import { useNavigate, useParams } from "react-router-dom";
 import type { MobileAppUsers } from "./MainPage";
 import { getReferralById } from "../../../service/referralCode";
 
-const USERS_API_URL = "http://localhost:8083/api/auth/users";
-
 export default function ViewPage() {
     const { id } = useParams<{ id: string }>();
     const navigate = useNavigate();
