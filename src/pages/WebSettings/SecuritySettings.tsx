@@ -9,10 +9,12 @@ import { setTwoFactorEnabled } from "../../redux/slice/securitySlice";
 import { changePassword, getCurrentUser, sendTwoFactorOtp, toggleTwoFactor } from "../../service/securityApi";
 import { toast } from "sonner";
 import { useAuth } from "../../context/AuthContext";
+import { hasPermission } from "../../utils/permissions";
 
 export default function SecuritySettings() {
     const dispatch = useDispatch<AppDispatch>();
-    const { user } = useAuth();
+    const { user, permissions } = useAuth();
+    const canUpdate = hasPermission(permissions, "WEB_SETTINGS", "UPDATE");
     const twoFactorEnabled = useSelector((state: RootState) => state.security.twoFactorEnabled);
 
     const [getPassword, setPassword] = useState({
@@ -153,6 +155,7 @@ export default function SecuritySettings() {
                 />
             </section>
             <section className="border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 p-4 rounded-lg shadow-xl space-y-4">
+                <fieldset disabled={!canUpdate} className="contents">
                 <p className="font-semibold text-lg dark:text-white">Password & Authentication</p>
 
                 <form onSubmit={handlePasswordUpdate} className="space-y-4 border-b border-gray-200 dark:border-gray-800 pb-4">
@@ -272,6 +275,7 @@ export default function SecuritySettings() {
                         <li>• Never share your password with anyone</li>
                     </ul>
                 </div>
+                </fieldset>
             </section>
         </main>
     );

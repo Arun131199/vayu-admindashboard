@@ -1,6 +1,8 @@
 import { Upload, Trash2, Filter, X } from "lucide-react";
 import BreadCrump from "../../component/BreadCrump/BreadCrump";
 import { useState, useRef, useEffect } from "react";
+import { useAuth } from "../../context/AuthContext";
+import { hasPermission } from "../../utils/permissions";
 
 
 type imageType = {
@@ -35,6 +37,9 @@ const filterTypeData = [
 ]
 
 export default function Gallery() {
+    const { permissions } = useAuth();
+    const canWrite = hasPermission(permissions, "WEB_SETTINGS", "WRITE");
+    const canDelete = hasPermission(permissions, "WEB_SETTINGS", "DELETE");
     const [gallery, setGallery] = useState<imageType[]>([]);
     const [isDragging, setIsDragging] = useState(false);
     const fileInputRef = useRef<HTMLInputElement>(null);
@@ -62,7 +67,7 @@ export default function Gallery() {
     }, [gallery]);
 
     const handleFileSelect = (files: FileList | null) => {
-        if (!files) return;
+        if (!canWrite || !files) return;
 
         const validFiles: PendingUpload[] = [];
         Array.from(files).forEach((file) => {
@@ -84,6 +89,7 @@ export default function Gallery() {
     };
 
     const handleUploadWithCategory = () => {
+        if (!canWrite) return;
         const finalCategory = customCategory.trim() || selectedCategory;
         
         pendingFiles.forEach((file) => {
@@ -136,6 +142,7 @@ export default function Gallery() {
     };
 
     const handleDeleteImage = (id: number) => {
+        if (!canDelete) return;
         setGallery((prev) => prev.filter((img) => img.id !== id));
     };
 
@@ -149,7 +156,7 @@ export default function Gallery() {
                     subtitles="Upload and manage your drone photography portfolio"
                 />
             </section>
-            <section
+            {canWrite && <section
                 onDragEnter={handleDragEnter}
                 onDragLeave={handleDragLeave}
                 onDragOver={handleDragOver}
@@ -200,7 +207,7 @@ export default function Gallery() {
                         className="hidden"
                     />
                 </div>
-            </section>
+            </section>}
 
             {/* Gallery Count */}
             <section className="flex items-center justify-between">
@@ -276,12 +283,12 @@ export default function Gallery() {
                                         <span className="bg-blue-500 text-white text-xs font-semibold px-3 py-1 rounded-full opacity-0 group-hover:opacity-100 transition-opacity duration-300">
                                             {image.imgae_category}
                                         </span>
-                                        <button
+                                        {canDelete && <button
                                             onClick={() => handleDeleteImage(image.id)}
                                             className="bg-red-500 cursor-pointer text-white p-2 rounded-full opacity-0 group-hover:opacity-100 transition-opacity duration-300 hover:bg-red-600"
                                         >
                                             <Trash2 size={18} />
-                                        </button>
+                                        </button>}
                                     </div>
                                 </div>
                             );
@@ -294,7 +301,7 @@ export default function Gallery() {
                 )
             }
 
-            {showCategoryModal && (
+            {canWrite && showCategoryModal && (
                 <section className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
                     <div className="w-full max-w-md rounded-lg bg-white p-5 shadow-xl dark:bg-gray-900">
                         <div className="mb-4 flex items-center justify-between">

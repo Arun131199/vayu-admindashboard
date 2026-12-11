@@ -1,13 +1,19 @@
 import type { universelButtonProps } from "../../../utils/tableDataProps";
 
-export default function UniverselButton({ icon: Icon, onClick, label }: universelButtonProps) {
+export default function UniverselButton({
+    icon: Icon,
+    onClick,
+    label,
+    showTooltip = true,
+    iconSize = 16
+}: universelButtonProps) {
     return (
         <div className="relative group">
             <button
                 type="button"
                 onClick={onClick}
                 aria-label={label ?? "Action"}
-                title={label}
+                title={showTooltip ? label : undefined}
                 className="
                 flex items-center gap-2 
                 border border-gray-300 dark:border-gray-700
@@ -18,13 +24,13 @@ export default function UniverselButton({ icon: Icon, onClick, label }: universe
                 dark:text-white cursor-pointer
                 "
             >
-                {Icon && <Icon size={16} aria-hidden="true" focusable="false" />}
+                {Icon && <Icon size={iconSize} aria-hidden="true" focusable="false" />}
             </button>
 
-            {/* Tooltip */}
-            <span
-                aria-hidden="true"
-                className="
+            {showTooltip && (
+                <span
+                    aria-hidden="true"
+                    className="
                 absolute -top-10 left-1/2 -translate-x-1/2
                 whitespace-nowrap
                 bg-yellow-500 text-black font-semibold text-xs
@@ -33,9 +39,10 @@ export default function UniverselButton({ icon: Icon, onClick, label }: universe
                 transition-opacity duration-200
                 pointer-events-none
                 "
-            >
-                {label}
-            </span>
+                >
+                    {label}
+                </span>
+            )}
         </div>
     );
 }

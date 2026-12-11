@@ -24,6 +24,12 @@ import mobileUsersRoute from "./MobileUsers/mobileUsersRoute";
 import testRoutes from "./TestPage/testRoutes";
 import PushNotifications from "../pages/PushNotifications/Notifications";
 import NotificationRules from "../pages/PushNotifications/NotificationRules";
+import MyAssignedTasks from "../pages/Tasks/MyAssignedTasks";
+import Jobs from "../pages/Jobs/Jobs";
+import AdminRepairRequests from "../pages/Jobs/AdminRepairRequests";
+import AdminBusinessEnquiries from "../pages/Jobs/AdminBusinessEnquiries";
+import CouponUsageSection from "../pages/coupons/CouponUsageSection";
+import Pilots from "../pages/Pilots/Pilots";
 
 
 const mainRoute = [
@@ -115,6 +121,30 @@ const mainRoute = [
         {
           path:"notification-rules",
           Component:NotificationRules
+        },
+        {
+          path:"my-assigned-tasks",
+          Component:MyAssignedTasks
+        },
+        {
+          path:"create-jobs",
+          Component:Jobs
+        },
+        {
+          path:"drone-repair-requests",
+          Component:AdminRepairRequests
+        },
+        {
+          path:"business-requests",
+          Component:AdminBusinessEnquiries
+        },
+        {
+          path:"coupons",
+          Component:CouponUsageSection
+        },
+        {
+          path:"pilots",
+          Component:Pilots
         }
         
     ],

@@ -7,6 +7,26 @@ export interface CourseScheduleItem {
   content: string[];
 }
 
+export interface CourseCategoryItem {
+  id: number;
+  name: string;
+  description?: string;
+  iconUrl?: string;
+  displayOrder?: number;
+  active?: boolean;
+  courseCount?: number;
+  courses?: CourseRow[];
+  createdAt?: string;
+}
+
+export interface CourseCategoryPayload {
+  name: string;
+  description?: string;
+  iconUrl?: string;
+  displayOrder?: number;
+  active?: boolean;
+}
+
 export interface CourseRow {
   id: number;
   courseId: string;
@@ -15,6 +35,7 @@ export interface CourseRow {
   courseDescription: string;
   courseImage: string;
   coursePrice: number;
+  categoryId?: number | null;
   courseCategory: string;
   courseDuration: string;
   courseStatus: string;
@@ -45,6 +66,7 @@ export interface CoursePayload {
   courseCode: string;
   courseDescription: string;
   coursePrice: number;
+  categoryId?: number | null;
   courseCategory: string;
   courseDuration: string;
   courseSchedule: CourseScheduleItem[];
@@ -60,6 +82,7 @@ export const getAllCourses = async (): Promise<CourseRow[]> => {
 };
 
 export const getCourseById = async (id: number): Promise<CourseRow | null> => {
+  if (!Number.isInteger(id) || id <= 0) return null;
   const response = await api.get(`v1/courses/${id}`);
   return response?.data?.data ?? null;
 };
@@ -178,4 +201,42 @@ export const getArchivedCourses = async (): Promise<CourseRow[]> => {
 export const reorderCourses = async (courseIds: number[]) => {
     const res = await api.put("v1/courses/reorder", {courseIds,});
     return res.data;
+};
+
+
+export const getAllCourseCategories = async (includeCourses = false): Promise<CourseCategoryItem[]> => {
+  const response = await api.get("v1/courses/categories", {params: { includeCourses },});
+  return response?.data?.data ?? [];
+};
+
+export const getCoursesByCategoryId = async (categoryId: number): Promise<CourseRow[]> => {
+  const response = await api.get(`v1/courses/categories/${categoryId}/courses`);
+  return response?.data?.data ?? [];
+};
+
+export const createCourseCategory = async (payload: CourseCategoryPayload,icon?: File | null) => {
+  const formData = new FormData();
+  formData.append("data", JSON.stringify(payload));
+  if (icon) formData.append("icon", icon);
+
+  const res = await api.post("v1/courses/categories", formData, {
+    headers: { "Content-Type": "multipart/form-data" },
+  });
+  return res.data;
+};
+
+export const updateCourseCategory = async (id: number,payload: CourseCategoryPayload,icon?: File | null) => {
+  const formData = new FormData();
+  formData.append("data", JSON.stringify(payload));
+  if (icon) formData.append("icon", icon);
+
+  const res = await api.put(`v1/courses/categories/${id}`, formData, {
+    headers: { "Content-Type": "multipart/form-data" },
+  });
+  return res.data;
+};
+
+export const deleteCourseCategory = async (id: number) => {
+  const res = await api.delete(`v1/courses/categories/${id}`);
+  return res.data;
 };

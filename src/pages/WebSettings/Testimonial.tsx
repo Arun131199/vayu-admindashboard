@@ -5,6 +5,7 @@ import BreadCrump from "../../component/BreadCrump/BreadCrump";
 import StatusCard from "../../component/Cards/StatusCard";
 import Button from "../../component/Buttons/Button";
 import { toast } from "sonner";
+import { useAuth } from "../../context/AuthContext";
 import {
     getAllTestimonials,
     importFromGoogle,
@@ -13,8 +14,13 @@ import {
     type TestimonialRow,
 } from "../../service/testimonialApi";
 import AnimatedLoadingSkeleton from "../../component/Skeleton/AnimatedLoadingSkeleton";
+import { hasPermission } from "../../utils/permissions";
 
 export default function Testimonial() {
+    const { permissions } = useAuth();
+    const canWrite = hasPermission(permissions, "WEB_SETTINGS", "WRITE");
+    const canUpdate = hasPermission(permissions, "WEB_SETTINGS", "UPDATE");
+    const canDelete = hasPermission(permissions, "WEB_SETTINGS", "DELETE");
     const navigate = useNavigate();
     const [searchValue, setSearchValue] = useState("");
     const [testimonials, setTestimonials] = useState<TestimonialRow[]>([]);
@@ -132,16 +138,16 @@ export default function Testimonial() {
                     subtitles="Manage Google customer reviews and testimonials"
                 />
                 <div className="flex items-center gap-3">
-                    <Button
+                    {canWrite && <Button
                         buttonText={importing ? "Importing..." : "Import from Google"}
                         icon={RefreshCw}
                         onClick={handleImportFromGoogle}
-                    />
-                    <Button
+                    />}
+                    {canWrite && <Button
                         buttonText="Add Manual"
                         icon={Plus}
                         onClick={() => navigate("../testimonials/add_testimonials")}
-                    />
+                    />}
                 </div>
             </section>
 
@@ -239,15 +245,15 @@ export default function Testimonial() {
                                         {review.isVisible ? "Visible" : "Hidden"}
                                     </span>
                                     <div className="flex items-center gap-3">
-                                        <button onClick={() => handleToggleVisibility(review.id)} title={review.isVisible ? "Hide" : "Show"}>
+                                        {canUpdate && <button onClick={() => handleToggleVisibility(review.id)} title={review.isVisible ? "Hide" : "Show"}>
                                             {review.isVisible ? <Eye size={16} className="text-gray-500" /> : <EyeOff size={16} className="text-gray-400" />}
-                                        </button>
-                                        <button onClick={() => navigate(`../testimonials/edit_testimonial/${review.id}`, { state: review })} className="text-blue-600 hover:underline text-xs">
+                                        </button>}
+                                        {canUpdate && <button onClick={() => navigate(`../testimonials/edit_testimonial/${review.id}`, { state: review })} className="text-blue-600 hover:underline text-xs">
                                             Edit
-                                        </button>
-                                        <button onClick={() => handleDelete(review.id)}>
+                                        </button>}
+                                        {canDelete && <button onClick={() => handleDelete(review.id)}>
                                             <Trash2 size={16} className="text-red-600" />
-                                        </button>
+                                        </button>}
                                     </div>
                                 </div>
                             </div>

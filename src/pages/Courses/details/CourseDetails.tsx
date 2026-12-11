@@ -61,6 +61,8 @@ export default function CourseDetails() {
 
     const sortedSchedule = [...(course.courseSchedule ?? [])].sort((a, b) => a.dayNumber - b.dayNumber);
 
+   
+
     return (
         <main className="space-y-6">
             <BreadCrump

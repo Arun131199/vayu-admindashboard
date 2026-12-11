@@ -3,11 +3,18 @@ import { useEffect, useState, type ChangeEvent, type FormEvent } from "react";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
 import AllInputFields from "../../../component/AllInputFields/AllInputFields";
 import Button from "../../../component/Buttons/Button";
-import { createService, updateService, type ServiceRow } from "../../../service/serviceApi";
+import {
+    createService,
+    getActiveServiceCategories,
+    updateService,
+    type ServiceCategoryRow,
+    type ServiceRow,
+} from "../../../service/serviceApi";
 
 type AddServiceFormData = {
     serviceName: string;
     serviceId: string;
+    categoryId: string;
     category: string;
     aboutService: string;
     useCases: string;
@@ -22,9 +29,11 @@ export default function AddServices() {
     const isEdit = Boolean(routeServiceId);
     const selectedService = (location.state as ServiceRow | undefined) ?? null;
 
+    const [categories, setCategories] = useState<ServiceCategoryRow[]>([]);
     const [formData, setFormData] = useState<AddServiceFormData>({
         serviceName: "",
         serviceId: "",
+        categoryId: "",
         category: "",
         aboutService: "",
         useCases: "",
@@ -36,8 +45,25 @@ export default function AddServices() {
     const [submitting, setSubmitting] = useState(false);
     const [error, setError] = useState<string | null>(null);
 
-    const handleOnchange = (e: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+    useEffect(() => {
+        getActiveServiceCategories()
+            .then((list) => setCategories(list))
+            .catch((err) => console.error("Failed to load categories:", err));
+    }, []);
+
+    const handleOnchange = (
+        e: ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>
+    ) => {
         const { name, value } = e.target;
+        if (name === "categoryId") {
+            const matched = categories.find((c) => String(c.id) === value);
+            setFormData((prev) => ({
+                ...prev,
+                categoryId: value,
+                category: matched?.name ?? "",
+            }));
+            return;
+        }
         setFormData((prev) => ({ ...prev, [name]: value }));
     };
 
@@ -49,6 +75,7 @@ export default function AddServices() {
         const payload = {
             serviceName: formData.serviceName,
             serviceId: formData.serviceId,
+            categoryId: formData.categoryId ? Number(formData.categoryId) : null,
             category: formData.category || undefined,
             aboutService: formData.aboutService,
             useCases: formData.useCases.split("\n").map((s) => s.trim()).filter(Boolean),
@@ -77,6 +104,7 @@ export default function AddServices() {
         setFormData({
             serviceName: selectedService.serviceName,
             serviceId: selectedService.serviceId,
+            categoryId: selectedService.categoryId ? String(selectedService.categoryId) : "",
             category: selectedService.category ?? "",
             aboutService: selectedService.aboutService,
             useCases: (selectedService.useCases ?? []).join("\n"),
@@ -97,11 +125,6 @@ export default function AddServices() {
             onChange: handleOnchange, value: formData.serviceId,
         },
         {
-            id: 3, label: "Category", labelFor: "category", placeholder: "e.g. Agriculture, Surveillance",
-            name: "category", required: false, type: "text", isDropDown: false, icon: Tag,
-            onChange: handleOnchange, value: formData.category,
-        },
-        {
             id: 4, label: "About Service", labelFor: "aboutService", placeholder: "Describe the service (10-2000 chars)",
             name: "aboutService", required: true, type: "textarea", isDropDown: false, icon: Text,
             onChange: handleOnchange, value: formData.aboutService,
@@ -111,7 +134,6 @@ export default function AddServices() {
             name: "useCases", required: true, type: "textarea", isDropDown: false, icon: Text,
             onChange: handleOnchange, value: formData.useCases,
         },
-        
     ];
 
     useEffect(() => {
@@ -129,14 +151,63 @@ export default function AddServices() {
                     type="button"
                     className="hover:scale-105 dark:text-white transition-transform duration-200 ease-in cursor-pointer"
                     onClick={() => navigate(-1)}
-                ><ArrowLeft /></button>
-                <p className="text-xl font-semibold dark:text-white">{isEdit ? "Edit Service" : "Add Services"}</p>
+                >
+                    <ArrowLeft />
+                </button>
+                <p className="text-xl font-semibold dark:text-white">
+                    {isEdit ? "Edit Service" : "Add Services"}
+                </p>
             </section>
-            <form onSubmit={handleSubmit} className="bg-white shadow-xl space-y-4 dark:bg-gray-900 p-4 rounded-lg border border-gray-200 dark:border-gray-700">
+            <form
+                onSubmit={handleSubmit}
+                className="bg-white shadow-xl space-y-4 dark:bg-gray-900 p-4 rounded-lg border border-gray-200 dark:border-gray-700"
+            >
                 {error && <p className="text-red-500">{error}</p>}
                 <section className="grid grid-cols-2 gap-4">
-                    {fieldTypes.map((value) => (
-                        <div key={value.id} className={value.type === "textarea" ? "col-span-2" : ""}>
+                    {fieldTypes.slice(0, 2).map((value) => (
+                        <div key={value.id}>
+                            <AllInputFields
+                                name={value.name}
+                                label={value.label}
+                                labelFor={value.labelFor}
+                                placeholder={value.placeholder}
+                                icon={value.icon}
+                                type={value.type}
+                                isDropDown={value.isDropDown}
+                                onChange={value.onChange}
+                                value={value.value}
+                                required={value.required}
+                            />
+                        </div>
+                    ))}
+
+                    {/* Category Dropdown */}
+                    <div className="col-span-2">
+                        <label
+                            htmlFor="categoryId"
+                            className="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-200"
+                        >
+                            <Tag size={15} className="mr-1 inline" /> Category
+                        </label>
+                        <select
+                            id="categoryId"
+                            name="categoryId"
+                            value={formData.categoryId}
+                            onChange={handleOnchange}
+                            required
+                            className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 dark:border-gray-700 dark:bg-gray-800 dark:text-white"
+                        >
+                            <option value="">-- Select Service Category --</option>
+                            {categories.map((cat) => (
+                                <option key={cat.id} value={String(cat.id)}>
+                                    {cat.name}
+                                </option>
+                            ))}
+                        </select>
+                    </div>
+
+                    {fieldTypes.slice(2).map((value) => (
+                        <div key={value.id} className="col-span-2">
                             <AllInputFields
                                 name={value.name}
                                 label={value.label}
@@ -165,7 +236,11 @@ export default function AddServices() {
                             className="w-full text-sm dark:text-gray-300"
                         />
                         {isEdit && selectedService?.serviceImage && !serviceImage && (
-                            <img src={selectedService.serviceImage} alt="current" className="mt-2 h-32 w-32 rounded-lg object-cover" />
+                            <img
+                                src={selectedService.serviceImage}
+                                alt="current"
+                                className="mt-2 h-32 w-32 rounded-lg object-cover"
+                            />
                         )}
                     </div>
                     <div>

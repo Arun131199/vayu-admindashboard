@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
+import { useAuth } from "../../context/AuthContext";
 import AllInputFields from "../../component/AllInputFields/AllInputFields";
 import Table from "../../component/Table/Table";
 import type { ColumnDef } from "../../component/Table/tableTypes";
@@ -15,6 +16,7 @@ import {
     type NotificationSegment,
 } from "../../utils/notificationApi";
 import ConfirmationPopup from "../../component/Popup/ConfirmationPopup";
+import { hasPermission } from "../../utils/permissions";
 
 const AGE_OPTIONS = [
     { value: 0, label: "Any time" },
@@ -34,6 +36,8 @@ const TARGET_SCREENS = [
 const GROUPS = ["Cart", "Wishlist", "Pending payment"];
 
 export default function PushNotifications() {
+    const { permissions } = useAuth();
+    const canWrite = hasPermission(permissions, "NOTIFICATION", "SEND");
     const [segment, setSegment] = useState<NotificationSegment>("CART_PRODUCTS");
     const [imageUrl, setImageUrl] = useState<string>("");
     const [minAgeHours, setMinAgeHours] = useState<number>(0);
@@ -150,6 +154,7 @@ export default function PushNotifications() {
                 cell: (row) => (
                     <input
                         type="checkbox"
+                        disabled={!canWrite}
                         checked={selectedIds.has(row.userId)}
                         onChange={() => toggleUser(row.userId)}
                     />
@@ -201,7 +206,7 @@ export default function PushNotifications() {
                 ),
             },
         ],
-        [selectedIds, toggleUser]
+        [canWrite, selectedIds, toggleUser]
     );
 
     const historyColumns = useMemo<ColumnDef<NotificationHistoryItem>[]>(
@@ -305,20 +310,20 @@ export default function PushNotifications() {
                             {loading ? "Loading..." : `${audience.length} user(s)`}
                         </span>
                         <span className="text-gray-500">· {selectedIds.size} selected</span>
-                        <button
+                        {canWrite && <button
                             type="button"
                             className="rounded-md border border-gray-300 bg-white px-3 py-1 hover:bg-gray-50"
                             onClick={() => setSelectedIds(new Set(audience.map((user) => user.userId)))}
                         >
                             Select all
-                        </button>
-                        <button
+                        </button>}
+                        {canWrite && <button
                             type="button"
                             className="rounded-md border border-gray-300 bg-white px-3 py-1 hover:bg-gray-50"
                             onClick={() => setSelectedIds(new Set())}
                         >
                             Clear
-                        </button>
+                        </button>}
                     </div>
                 </div>
 
@@ -330,7 +335,7 @@ export default function PushNotifications() {
                 />
             </section>
 
-            <section className="flex flex-col gap-4 rounded-md border border-gray-200 bg-gray-100 p-4 shadow-xl">
+            {canWrite && <section className="flex flex-col gap-4 rounded-md border border-gray-200 bg-gray-100 p-4 shadow-xl">
                 <h2 className="text-lg font-semibold">Compose</h2>
                 <AllInputFields
                     name="title"
@@ -389,10 +394,10 @@ export default function PushNotifications() {
                                 : `Send to all ${audience.length}`}
                     </button>
                 </div>
-            </section>
+            </section>}
 
             {/* 1. ALL USERS OFFER BROADCAST SECTION */}
-            <section className="flex flex-col gap-4 rounded-md border border-amber-200 bg-amber-50/40 p-4 shadow-xl">
+            {canWrite && <section className="flex flex-col gap-4 rounded-md border border-amber-200 bg-amber-50/40 p-4 shadow-xl">
                 <div>
                     <h2 className="text-lg font-semibold">Broadcast Offer / Alert (All Users)</h2>
                     <p className="text-xs text-gray-600">
@@ -471,7 +476,7 @@ export default function PushNotifications() {
                         {broadcasting ? "Broadcasting..." : "Send Offer to All Users"}
                     </button>
                 </div>
-            </section>
+            </section>}
 
             <section className="flex flex-col gap-3">
                 <h2 className="text-lg font-semibold">Recent notifications</h2>

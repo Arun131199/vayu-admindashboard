@@ -9,6 +9,8 @@ import { defaultTableActionFeatures, type TableActionFeatures } from "../../util
 import type { ColumnDef } from "../../component/Table/tableTypes";
 import { deleteCompanyUser, getAllCompanyUsers, type CompanyUserRow } from "../../service/companyUserApi";
 import { toast } from "sonner";
+import { useAuth } from "../../context/AuthContext";
+import { hasPermission } from "../../utils/permissions";
 
 
 export interface modulePermission {
@@ -33,7 +35,10 @@ export interface userData {
 }
 
 export default function UserManagement() {
-
+    const { permissions } = useAuth();
+    const canWrite = hasPermission(permissions, "COMPANY_USER", "WRITE");
+    const canUpdate = hasPermission(permissions, "COMPANY_USER", "UPDATE");
+    const canDelete = hasPermission(permissions, "COMPANY_USER", "DELETE");
     const navigate = useNavigate();
     const [companyUsers, setCompanyUsers] = useState<CompanyUserRow[]>([]);
     const [loading, setLoading] = useState(true);
@@ -86,8 +91,8 @@ export default function UserManagement() {
     const tableActionFeatures: TableActionFeatures = {
         ...defaultTableActionFeatures,
         showDateFilter: true,
-        showEdit: true,
-        showDelete: true,
+        showEdit: canUpdate,
+        showDelete: canDelete,
     };
 
     const columns: ColumnDef<userData>[] = [
@@ -207,11 +212,11 @@ export default function UserManagement() {
                     title="User Management"
                     subtitles="Manage user accounts, roles, and permissions"
                 />
-                <Button
+                {canWrite && <Button
                     buttonText="Add New User"
                     icon={Plus}
                     onClick={() => navigate("../user_management/add_user")}
-                />
+                />}
             </section>
             <section>
                 <StatusCard
@@ -231,9 +236,9 @@ export default function UserManagement() {
                     tableActionFeatures={tableActionFeatures}
                     showRowActions={true}
                     onViewRow={(row) => navigate(`../user_management/view_user/${row.id}`, { state: row })}
-                    onEditRow={(row) => navigate(`../user_management/edit_user/${row.id}`, { state: row })}
+                    onEditRow={canUpdate ? (row) => navigate(`../user_management/edit_user/${row.id}`, { state: row }) : undefined}
                     onRefresh={loadUsers}
-                    onDeleteRow={(row) => deleteUsers(parseInt(row.id))}
+                    onDeleteRow={canDelete ? (row) => deleteUsers(parseInt(row.id)) : undefined}
                 />
             </section>
         </main>

@@ -1,17 +1,29 @@
-import { BookmarkCheck, Calculator, ChartBarStacked, Plus, Toolbox } from "lucide-react";
+import {
+    BookmarkCheck,
+    Calculator,
+    ChartBarStacked,
+    Pencil,
+    Plus,
+    Toolbox,
+} from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import BreadCrump from "../../../component/BreadCrump/BreadCrump";
 import Button from "../../../component/Buttons/Button";
 import Table from "../../../component/Table/Table";
+import UniverselButton from "../../../component/Table/TableAction/UniverselButton";
 import type { ColumnDef, TableQuery } from "../../../component/Table/tableTypes";
-import { defaultTableActionFeatures, type TableActionFeatures } from "../../../utils/tableDataProps";
+import {
+    defaultTableActionFeatures,
+    type TableActionFeatures,
+} from "../../../utils/tableDataProps";
 import GridCard from "../../../component/Cards/GridCard";
 import StatusCard from "../../../component/Cards/StatusCard";
 import { Layers3 } from "lucide-react";
 import GenerateCourseBatchesModal from "./GenerateCourseBatchesModal";
 
 import {
+    getAllCourseCategories,
     getAllCourses,
     getArchivedCourses,
     deleteCourse,
@@ -20,6 +32,7 @@ import {
     getCourseStats,
     importCourses,
     exportCourses,
+    type CourseCategoryItem,
     type CourseRow,
     type CourseStats,
     reorderCourses,
@@ -35,20 +48,30 @@ export default function CoursesMain() {
     const [chooseView, setChooseView] = useState(viewFormParams);
     const [dataMode, setDataMode] = useState<"live" | "archived">("live");
 
+    const [categories, setCategories] = useState<CourseCategoryItem[]>([]);
+    const [selectedCategoryFilter, setSelectedCategoryFilter] =
+        useState<string>("ALL");
+
     const [batchModalCourse, setBatchModalCourse] = useState<{
         id: number;
         name: string;
     } | null>(null);
 
-
     const canWrite = permissions?.includes("COURSE_WRITE");
     const canUpdate = permissions?.includes("COURSE_UPDATE");
     const canDelete = permissions?.includes("COURSE_DELETE");
 
-    const breadcrumpOptions = useMemo(() => [
-        { id: 1, label: "Dashboard", onClick: () => navigate("/admin-dashboard/dashboard") },
-        { id: 2, label: "Courses" }
-    ], [navigate]);
+    const breadcrumpOptions = useMemo(
+        () => [
+            {
+                id: 1,
+                label: "Dashboard",
+                onClick: () => navigate("/admin-dashboard/dashboard"),
+            },
+            { id: 2, label: "Courses" },
+        ],
+        [navigate]
+    );
 
     const [allCourses, setAllCourses] = useState<CourseRow[]>([]);
     const [rows, setRows] = useState<CourseRow[]>([]);
@@ -65,12 +88,44 @@ export default function CoursesMain() {
     });
     const [statsLoading, setStatsLoading] = useState(false);
 
-    const statusData = useMemo(() => [
-        { id: 1, title: "Total Courses", value: String(stats.totalCourses), icon: Calculator },
-        { id: 2, title: "Active Courses", value: String(stats.activeCourses), icon: Toolbox },
-        { id: 3, title: "Coming Soon", value: String(stats.comingSoonCourses), icon: BookmarkCheck },
-        { id: 4, title: "Total Enrollments", value: String(stats.totalEnrollments), icon: ChartBarStacked }
-    ], [stats]);
+    const statusData = useMemo(
+        () => [
+            {
+                id: 1,
+                title: "Total Courses",
+                value: String(stats.totalCourses),
+                icon: Calculator,
+            },
+            {
+                id: 2,
+                title: "Active Courses",
+                value: String(stats.activeCourses),
+                icon: Toolbox,
+            },
+            {
+                id: 3,
+                title: "Coming Soon",
+                value: String(stats.comingSoonCourses),
+                icon: BookmarkCheck,
+            },
+            {
+                id: 4,
+                title: "Total Enrollments",
+                value: String(stats.totalEnrollments),
+                icon: ChartBarStacked,
+            },
+        ],
+        [stats]
+    );
+
+    const loadCategories = useCallback(async () => {
+        try {
+            const list = await getAllCourseCategories(false);
+            setCategories(list);
+        } catch (err) {
+            console.error(err);
+        }
+    }, []);
 
     const loadStats = useCallback(async () => {
         setStatsLoading(true);
@@ -88,11 +143,16 @@ export default function CoursesMain() {
         setLoading(true);
         setError(null);
         try {
-            const data = mode === "live" ? await getAllCourses() : await getArchivedCourses();
+            const data =
+                mode === "live" ? await getAllCourses() : await getArchivedCourses();
             setAllCourses(data);
         } catch (err) {
             console.error(err);
-            setError(mode === "live" ? "Failed to load courses" : "Failed to load archived courses");
+            setError(
+                mode === "live"
+                    ? "Failed to load courses"
+                    : "Failed to load archived courses"
+            );
         } finally {
             setLoading(false);
             setHasLoadedOnce(true);
@@ -102,158 +162,282 @@ export default function CoursesMain() {
     useEffect(() => {
         setHasLoadedOnce(false);
         loadCourses(dataMode);
-        if (dataMode === "live") loadStats();
-    }, [dataMode, loadCourses, loadStats]);
+        if (dataMode === "live") {
+            loadStats();
+            loadCategories();
+        }
+    }, [dataMode, loadCourses, loadStats, loadCategories]);
 
-    const liveColumns = useMemo<ColumnDef<CourseRow>[]>(() => [
-        { key: "courseId", header: "Course ID", sortable: true, accessor: "courseId", widthClassName: "w-32" },
-        { key: "courseName", header: "Course Name", sortable: true, accessor: "courseName", widthClassName: "min-w-[220px]" },
-        { key: "courseCategory", header: "Category", sortable: true, accessor: "courseCategory", widthClassName: "min-w-[160px]" },
-        { key: "courseDuration", header: "Duration", sortable: true, accessor: "courseDuration" },
-        {
-            key: "coursePrice", header: "Price", sortable: true, accessor: "coursePrice",
-            cell: (row) => <span>₹{row.coursePrice}</span>
-        },
-        {
-            key: "enrolledCount", header: "Enrolled", sortable: true, accessor: "enrolledCount",
-            cell: (row) => <span>{row.enrolledCount}/{row.maxStudents}</span>
-        },
-        {
-            key: "courseStatus", header: "Status", sortable: true, accessor: "courseStatus", widthClassName: "w-36",
-            cell: (row) => {
-                const color = row.courseStatus === "ACTIVE"
-                    ? "bg-green-300 text-green-700"
-                    : row.courseStatus === "COMING_SOON"
-                        ? "bg-yellow-200 text-yellow-700"
-                        : "bg-red-200 text-red-700";
-                return (
-                    <span className={`inline-flex min-w-24 items-center justify-center rounded-full px-3 py-1 text-xs font-semibold ${color}`}>
-                        {row.courseStatus}
+    const displayedCourses = useMemo(() => {
+        if (selectedCategoryFilter === "ALL") return allCourses;
+        return allCourses.filter(
+            (c) =>
+                c.courseCategory?.toLowerCase() === selectedCategoryFilter.toLowerCase()
+        );
+    }, [allCourses, selectedCategoryFilter]);
+
+    const liveColumns = useMemo<ColumnDef<CourseRow>[]>(
+        () => [
+            {
+                key: "courseId",
+                header: "Course ID",
+                sortable: true,
+                accessor: "courseId",
+                widthClassName: "w-32",
+            },
+            {
+                key: "courseName",
+                header: "Course Name",
+                sortable: true,
+                accessor: "courseName",
+                widthClassName: "min-w-[220px]",
+            },
+            {
+                key: "courseCategory",
+                header: "Category",
+                sortable: true,
+                accessor: "courseCategory",
+                widthClassName: "min-w-[160px]",
+            },
+            {
+                key: "courseDuration",
+                header: "Duration",
+                sortable: true,
+                accessor: "courseDuration",
+            },
+            {
+                key: "coursePrice",
+                header: "Price",
+                sortable: true,
+                accessor: "coursePrice",
+                cell: (row) => <span>₹{row.coursePrice}</span>,
+            },
+            {
+                key: "enrolledCount",
+                header: "Enrolled",
+                sortable: true,
+                accessor: "enrolledCount",
+                cell: (row) => (
+                    <span>
+                        {row.enrolledCount}/{row.maxStudents}
                     </span>
-                );
-            }
-        },
-        { key: "createdAt", header: "Created At", sortable: true, accessor: "createdAt", widthClassName: "min-w-[160px]" }
-    ], []);
+                ),
+            },
+            {
+                key: "courseStatus",
+                header: "Status",
+                sortable: true,
+                accessor: "courseStatus",
+                widthClassName: "w-36",
+                cell: (row) => {
+                    const color =
+                        row.courseStatus === "ACTIVE"
+                            ? "bg-green-300 text-green-700"
+                            : row.courseStatus === "COMING_SOON"
+                                ? "bg-yellow-200 text-yellow-700"
+                                : "bg-red-200 text-red-700";
+                    return (
+                        <span
+                            className={`inline-flex min-w-24 items-center justify-center rounded-full px-3 py-1 text-xs font-semibold ${color}`}
+                        >
+                            {row.courseStatus}
+                        </span>
+                    );
+                },
+            },
+            {
+                key: "createdAt",
+                header: "Created At",
+                sortable: true,
+                accessor: "createdAt",
+                widthClassName: "min-w-[160px]",
+            },
+        ],
+        []
+    );
 
-    const archivedColumns = useMemo<ColumnDef<CourseRow>[]>(() => [
-        { key: "courseId", header: "Course ID", sortable: true, accessor: "courseId", widthClassName: "w-32" },
-        { key: "courseName", header: "Course Name", sortable: true, accessor: "courseName", widthClassName: "min-w-[220px]" },
-        { key: "courseCategory", header: "Category", sortable: true, accessor: "courseCategory", widthClassName: "min-w-[160px]" },
-        { key: "updatedAt", header: "Archived On", sortable: true, accessor: "createdAt", widthClassName: "min-w-[160px]" }
-    ], []);
+    const archivedColumns = useMemo<ColumnDef<CourseRow>[]>(
+        () => [
+            {
+                key: "courseId",
+                header: "Course ID",
+                sortable: true,
+                accessor: "courseId",
+                widthClassName: "w-32",
+            },
+            {
+                key: "courseName",
+                header: "Course Name",
+                sortable: true,
+                accessor: "courseName",
+                widthClassName: "min-w-[220px]",
+            },
+            {
+                key: "courseCategory",
+                header: "Category",
+                sortable: true,
+                accessor: "courseCategory",
+                widthClassName: "min-w-[160px]",
+            },
+            {
+                key: "updatedAt",
+                header: "Archived On",
+                sortable: true,
+                accessor: "createdAt",
+                widthClassName: "min-w-[160px]",
+            },
+        ],
+        []
+    );
 
     const columns = dataMode === "live" ? liveColumns : archivedColumns;
 
-    const tableActionFeatures: TableActionFeatures = useMemo(() => ({
-        ...defaultTableActionFeatures,
-        showDateFilter: dataMode === "live",
-        showEdit: dataMode === "live" && canUpdate,
-        showDelete: dataMode === "live" && canDelete,
-        showCustomButton: dataMode === "live",
-    }), [dataMode, canUpdate, canDelete]);
+    const tableActionFeatures: TableActionFeatures = useMemo(
+        () => ({
+            ...defaultTableActionFeatures,
+            showDateFilter: dataMode === "live",
+            showEdit: dataMode === "live" && canUpdate,
+            showDelete: dataMode === "live" && canDelete,
+            showCustomButton: dataMode === "live",
+        }),
+        [dataMode, canUpdate, canDelete]
+    );
 
-    const matchesQuery = useCallback((rowsToFilter: CourseRow[], query: TableQuery) => {
-        let next = [...rowsToFilter];
+    const matchesQuery = useCallback(
+        (rowsToFilter: CourseRow[], query: TableQuery) => {
+            let next = [...rowsToFilter];
 
-        if (query.search.trim()) {
-            const needle = query.search.toLowerCase();
-            next = next.filter((row) =>
-                Object.values(row).some((value) => String(value).toLowerCase().includes(needle))
-            );
-        }
+            if (query.search.trim()) {
+                const needle = query.search.toLowerCase();
+                next = next.filter((row) =>
+                    Object.values(row).some((value) =>
+                        String(value).toLowerCase().includes(needle)
+                    )
+                );
+            }
 
-        if (query.dateFrom || query.dateTo) {
-            next = next.filter((row) => {
-                const rowDate = row.createdAt?.slice(0, 10) ?? "";
-                if (!rowDate) return false;
-                const matchesFrom = !query.dateFrom || rowDate >= query.dateFrom;
-                const matchesTo = !query.dateTo || rowDate <= query.dateTo;
-                return matchesFrom && matchesTo;
-            });
-        }
+            if (query.dateFrom || query.dateTo) {
+                next = next.filter((row) => {
+                    const rowDate = row.createdAt?.slice(0, 10) ?? "";
+                    if (!rowDate) return false;
+                    const matchesFrom = !query.dateFrom || rowDate >= query.dateFrom;
+                    const matchesTo = !query.dateTo || rowDate <= query.dateTo;
+                    return matchesFrom && matchesTo;
+                });
+            }
 
-        if (query.sortKey) {
-            const dir = query.sortDir === "desc" ? -1 : 1;
-            next.sort((a, b) => {
-                const sortKey = query.sortKey as keyof CourseRow;
-                const av = String(a[sortKey] ?? "");
-                const bv = String(b[sortKey] ?? "");
-                return av.localeCompare(bv, undefined, { numeric: true, sensitivity: "base" }) * dir;
-            });
-        }
+            if (query.sortKey) {
+                const dir = query.sortDir === "desc" ? -1 : 1;
+                next.sort((a, b) => {
+                    const sortKey = query.sortKey as keyof CourseRow;
+                    const av = String(a[sortKey] ?? "");
+                    const bv = String(b[sortKey] ?? "");
+                    return (
+                        av.localeCompare(bv, undefined, {
+                            numeric: true,
+                            sensitivity: "base",
+                        }) * dir
+                    );
+                });
+            }
 
-        return next;
-    }, []);
+            return next;
+        },
+        []
+    );
 
-    const fetchCourses = useCallback((query: TableQuery) => {
-        setLoading(true);
-        try {
-            const filtered = matchesQuery(allCourses, query);
-            const totalCount = filtered.length;
-            const start = (query.page - 1) * query.pageSize;
-            const end = start + query.pageSize;
-            setRows(filtered.slice(start, end));
-            setTotal(totalCount);
-        } finally {
-            setLoading(false);
-        }
-    }, [allCourses, matchesQuery]);
+    const fetchCourses = useCallback(
+        (query: TableQuery) => {
+            setLoading(true);
+            try {
+                const filtered = matchesQuery(displayedCourses, query);
+                const totalCount = filtered.length;
+                const start = (query.page - 1) * query.pageSize;
+                const end = start + query.pageSize;
+                setRows(filtered.slice(start, end));
+                setTotal(totalCount);
+            } finally {
+                setLoading(false);
+            }
+        },
+        [displayedCourses, matchesQuery]
+    );
 
-    // Live view actions
-    const handleDelete = useCallback(async (row: CourseRow) => {
-        await deleteCourse(row.id);
-        await loadCourses("live");
-        await loadStats();
-    }, [loadCourses, loadStats]);
-
-    const handleArchiveSelected = useCallback(async (selectedRows: CourseRow[]) => {
-        for (const row of selectedRows) {
-            await archiveCourse(row.id);
-        }
-        await loadCourses("live");
-        await loadStats();
-    }, [loadCourses, loadStats]);
-
-    const handleImportFile = useCallback(async (file: File) => {
-        await importCourses(file);
-        await loadCourses("live");
-        await loadStats();
-    }, [loadCourses, loadStats]);
-
-    const handleExportFile = useCallback(async (format: string, selectedIds: string[]) => {
-        const exportType = format.toUpperCase() as "EXCEL" | "PDF" | "CSV";
-        const courseIds = selectedIds.length > 0
-            ? rows.filter((r) => selectedIds.includes(String(r.id))).map((r) => r.courseId)
-            : undefined;
-        await exportCourses(exportType, courseIds);
-    }, [rows]);
-
-    // Archived view actions
-    const handleRestore = useCallback(async (row: CourseRow) => {
-        if (!confirm(`Restore "${row.courseName}" back to live courses?`)) return;
-        await restoreCourse(row.id);
-        await loadCourses("archived");
-    }, [loadCourses]);
-
-
-    const saveCourseOrder = useCallback(async (courseIds: number[]) => {
-        try {
-            await reorderCourses(courseIds);
+    const handleDelete = useCallback(
+        async (row: CourseRow) => {
+            await deleteCourse(row.id);
             await loadCourses("live");
-        } catch (error) {
-            console.error("Course reorder failed:", error);
-            throw error;
-        }
-    }, [loadCourses]);
+            await loadStats();
+        },
+        [loadCourses, loadStats]
+    );
 
+    const handleArchiveSelected = useCallback(
+        async (selectedRows: CourseRow[]) => {
+            for (const row of selectedRows) {
+                await archiveCourse(row.id);
+            }
+            await loadCourses("live");
+            await loadStats();
+        },
+        [loadCourses, loadStats]
+    );
+
+    const handleImportFile = useCallback(
+        async (file: File) => {
+            await importCourses(file);
+            await loadCourses("live");
+            await loadStats();
+        },
+        [loadCourses, loadStats]
+    );
+
+    const handleExportFile = useCallback(
+        async (format: string, selectedIds: string[]) => {
+            const exportType = format.toUpperCase() as "EXCEL" | "PDF" | "CSV";
+            const courseIds =
+                selectedIds.length > 0
+                    ? rows
+                        .filter((r) => selectedIds.includes(String(r.id)))
+                        .map((r) => r.courseId)
+                    : undefined;
+            await exportCourses(exportType, courseIds);
+        },
+        [rows]
+    );
+
+    const handleRestore = useCallback(
+        async (row: CourseRow) => {
+            if (!confirm(`Restore "${row.courseName}" back to live courses?`)) return;
+            await restoreCourse(row.id);
+            await loadCourses("archived");
+        },
+        [loadCourses]
+    );
+
+    const saveCourseOrder = useCallback(
+        async (courseIds: number[]) => {
+            try {
+                await reorderCourses(courseIds);
+                await loadCourses("live");
+            } catch (error) {
+                console.error("Course reorder failed:", error);
+                throw error;
+            }
+        },
+        [loadCourses]
+    );
 
     return (
         <main className="space-y-4">
             <section>
-                <BreadCrump title="Courses" options={breadcrumpOptions} breadCrumpActive />
+                <BreadCrump
+                    title="Courses"
+                    options={breadcrumpOptions}
+                    breadCrumpActive
+                />
             </section>
-            <section className="flex items-center justify-between">
+            <section className="flex flex-wrap items-center justify-between gap-3">
                 <div>
                     <p className="text-lg font-semibold dark:text-white">
                         {dataMode === "live" ? "Course Management" : "Archived Courses"}
@@ -265,15 +449,54 @@ export default function CoursesMain() {
                     </p>
                 </div>
 
-                {dataMode === "live" && canWrite && (
-                    <Button buttonText="Add New Courses" icon={Plus} varient="primary" onClick={() => navigate("add-course")} />
-                )}
-                {dataMode === "archived" && (
-                    <Button buttonText="Back to Courses" varient="secondary" onClick={() => setDataMode("live")} />
-                )}
+                <div className="flex items-center gap-2">
+                    {dataMode === "live" && canWrite && (
+                        <Button
+                            buttonText="Add New Courses"
+                            icon={Plus}
+                            varient="primary"
+                            onClick={() => navigate("add-course")}
+                        />
+                    )}
+                    {dataMode === "archived" && (
+                        <Button
+                            buttonText="Back to Courses"
+                            varient="secondary"
+                            onClick={() => setDataMode("live")}
+                        />
+                    )}
+                </div>
             </section>
 
             {error && <p className="text-red-500">{error}</p>}
+
+            {dataMode === "live" && categories.length > 0 && (
+                <section className="flex flex-wrap items-center gap-2">
+                    <button
+                        type="button"
+                        onClick={() => setSelectedCategoryFilter("ALL")}
+                        className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition ${selectedCategoryFilter === "ALL"
+                                ? "bg-yellow-500 text-black"
+                                : "bg-gray-100 text-gray-700 hover:bg-gray-200 dark:bg-gray-800 dark:text-gray-200"
+                            }`}
+                    >
+                        All Categories ({allCourses.length})
+                    </button>
+                    {categories.map((cat) => (
+                        <button
+                            key={cat.id}
+                            type="button"
+                            onClick={() => setSelectedCategoryFilter(cat.name)}
+                            className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition ${selectedCategoryFilter.toLowerCase() === cat.name.toLowerCase()
+                                    ? "bg-yellow-500 text-black"
+                                    : "bg-gray-100 text-gray-700 hover:bg-gray-200 dark:bg-gray-800 dark:text-gray-200"
+                                }`}
+                        >
+                            {cat.name}
+                        </button>
+                    ))}
+                </section>
+            )}
 
             <section aria-label={`Courses ${chooseView}`} className="space-y-4">
                 <div className="flex flex-wrap gap-2">
@@ -286,8 +509,8 @@ export default function CoursesMain() {
                                 setSearchParams({ view });
                             }}
                             className={`rounded-lg px-4 py-2 text-sm font-medium transition ${chooseView === view
-                                ? "bg-yellow-500 text-black"
-                                : "bg-gray-100 text-gray-700 dark:bg-gray-800 dark:text-white"
+                                    ? "bg-yellow-500 text-black"
+                                    : "bg-gray-100 text-gray-700 dark:bg-gray-800 dark:text-white"
                                 }`}
                         >
                             {view}
@@ -296,18 +519,27 @@ export default function CoursesMain() {
                 </div>
                 {dataMode === "live" && chooseView === "Reorder View" ? (
                     <CourseReorderBoard
-                        courses={allCourses}
+                        courses={displayedCourses}
                         onSaveOrder={saveCourseOrder}
                     />
                 ) : dataMode === "live" && chooseView === "Grid View" ? (
                     <div className="space-y-5">
                         <div>
-                            <StatusCard data={statusData} gridcount={4} loading={statsLoading} />
+                            <StatusCard
+                                data={statusData}
+                                gridcount={4}
+                                loading={statsLoading}
+                            />
                         </div>
                         <GridCard
-                            data={allCourses}
+                            data={displayedCourses}
                             loading={loading && !hasLoadedOnce}
-                            onClickEdit={canUpdate ? (course) => navigate(`edit-course/${course.id}`, { state: course }) : undefined}
+                            onClickEdit={
+                                canUpdate
+                                    ? (course) =>
+                                        navigate(`edit-course/${course.id}`, { state: course })
+                                    : undefined
+                            }
                         />
                     </div>
                 ) : dataMode === "live" ? (
@@ -321,17 +553,37 @@ export default function CoursesMain() {
                         totalCount={total}
                         onServerQueryChange={fetchCourses}
                         tableActionFeatures={tableActionFeatures}
-                        onViewRow={(row) => navigate(`/admin-dashboard/courses/${row.id}`)}
-                        onEditRow={canUpdate ? (row) => navigate(`edit-course/${row.id}`, { state: row }) : undefined}
+                        onViewRow={(row) =>
+                            navigate(`/admin-dashboard/courses/${row.id}`, { state: row })
+                        }
+                        onEditRow={
+                            canUpdate
+                                ? (row) => navigate(`edit-course/${row.id}`, { state: row })
+                                : undefined
+                        }
                         onDeleteRow={canDelete ? handleDelete : undefined}
                         onArchiveSelected={handleArchiveSelected}
                         onShowArchive={() => setDataMode("archived")}
                         onImportFile={handleImportFile}
                         onExportFile={handleExportFile}
-                        onRefresh={() => { loadCourses("live"); loadStats(); }}
+                        onRefresh={() => {
+                            loadCourses("live");
+                            loadStats();
+                            loadCategories();
+                        }}
                         showRowActions={true}
                         renderRowActions={(row) => (
                             <div className="flex items-center gap-2">
+                                {canUpdate && (
+                                    <UniverselButton
+                                        icon={Pencil}
+                                        onClick={() =>
+                                            navigate(`edit-course/${row.id}`, { state: row })
+                                        }
+                                        label="Edit"
+                                        showTooltip={false}
+                                    />
+                                )}
                                 {canWrite && (
                                     <Button
                                         buttonText="Generate Batches"
@@ -363,15 +615,17 @@ export default function CoursesMain() {
                         renderRowActions={(row) => (
                             <div className="flex items-center gap-2">
                                 {canUpdate && (
-                                    <Button buttonText="Restore" varient="primary" onClick={() => handleRestore(row)} />
+                                    <Button
+                                        buttonText="Restore"
+                                        varient="primary"
+                                        onClick={() => handleRestore(row)}
+                                    />
                                 )}
                             </div>
                         )}
                     />
                 )}
-
             </section>
-
 
             {batchModalCourse && (
                 <GenerateCourseBatchesModal
@@ -383,7 +637,6 @@ export default function CoursesMain() {
                     }}
                 />
             )}
-
         </main>
     );
 }

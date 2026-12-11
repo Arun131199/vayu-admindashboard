@@ -2,6 +2,8 @@ import { useState, useEffect } from "react";
 import BreadCrump from "../../component/BreadCrump/BreadCrump";
 import ToggleButton from "../../component/Buttons/ToggleButton";
 import ConfirmationPopup from "../../component/Popup/ConfirmationPopup";
+import { useAuth } from "../../context/AuthContext";
+import { hasPermission } from "../../utils/permissions";
 
 type notificationProps = {
     bookingRequest: boolean;
@@ -75,6 +77,8 @@ const defaultSettings: notificationProps = {
 }
 
 export default function NotificationSettings() {
+    const { permissions } = useAuth();
+    const canUpdate = hasPermission(permissions, "WEB_SETTINGS", "UPDATE");
     const [notification, setNotification] = useState<notificationProps>(defaultSettings);
     const [initialSettings, setInitialSettings] = useState<notificationProps>(defaultSettings);
     const [saveSuccess, setSaveSuccess] = useState(false);
@@ -148,6 +152,7 @@ export default function NotificationSettings() {
                                     <ToggleButton
                                         buttonTextOne="ON"
                                         buttonTextTwo="OFF"
+                                        disabled={!canUpdate}
                                         onChange={() => handleNotificationChange(item.key)}
                                     />
                                 </div>
@@ -160,14 +165,14 @@ export default function NotificationSettings() {
             <section className="flex gap-4 justify-end">
                 <button
                     onClick={handleReset}
-                    disabled={!isModified}
+                    disabled={!canUpdate || !isModified}
                     className="px-6 py-2 border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 rounded-lg font-medium hover:bg-gray-100 dark:hover:bg-gray-800 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
                 >
                     Reset
                 </button>
                 <button
                     onClick={handleSave}
-                    disabled={!isModified}
+                    disabled={!canUpdate || !isModified}
                     className="px-6 py-2 bg-yellow-500 text-black rounded-lg font-medium hover:bg-yellow-600 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
                 >
                     Save Settings

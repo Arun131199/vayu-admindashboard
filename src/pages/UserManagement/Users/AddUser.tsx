@@ -2,15 +2,27 @@ import { ArrowLeft } from "lucide-react";
 import BreadCrump from "../../../component/BreadCrump/BreadCrump";
 import { useNavigate, useParams } from "react-router-dom";
 import AllInputFields from "../../../component/AllInputFields/AllInputFields";
-import { useState } from "react";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { getCompanyUserById } from "../../../service/companyUserApi";
 import api from "../../../service/api";
+import {
+    allActionLabels,
+    companyUserModuleConfig,
+    permissionsToFlat,
+    type ModuleAction,
+    type UserPermission,
+} from "../../../utils/moduleConfig";
 
-type UserPermission = {
+type ExistingModulePermission = {
     module: string;
-    label: string;
-    actions: Record<ModuleAction, boolean>;
+    canCreate?: boolean;
+    canRead?: boolean;
+    canUpdate?: boolean;
+    canDelete?: boolean;
+    canImport?: boolean;
+    canExport?: boolean;
+    canView?: boolean;
+    canSend?: boolean;
 };
 
 type AddUserFormData = {
@@ -28,52 +40,69 @@ type AddUserFormData = {
     permissions: UserPermission[];
 };
 
-type ModuleAction = "READ" | "WRITE" | "UPDATE" | "DELETE" | "IMPORT" | "EXPORT" | "VIEW";
+const VALID_USER_MODULES = new Set([
+    "PRODUCT",
+    "ORDER",
+    "SERVICE",
+    "SERVICE_ENROLLMENT",
+    "COURSE",
+    "COURSE_ENROLLMENT",
+    "RPC",
+    "PROJECT",
+    "USER",
+    "COMPANY_USER",
+    "ROLE",
+    "STUDENT",
+    "DASHBOARD",
+    "JOB",
+    "REPAIR",
+    "BUSINESS_ENQUIRY",
+    "NOTIFICATION",
+    "MOBILE_TEST",
+    "TASK",
+    "ASSIGNED_TASK",
+]);
 
-const moduleConfig: { key: string; label: string; actions: ModuleAction[] }[] = [
-    { key: "PRODUCT", label: "Products", actions: ["READ", "WRITE", "UPDATE", "DELETE", "IMPORT", "EXPORT"] },
-    { key: "ORDER", label: "Orders", actions: ["READ", "WRITE", "UPDATE", "DELETE", "IMPORT", "EXPORT"] },
-    { key: "SERVICE", label: "Services", actions: ["READ", "WRITE", "UPDATE", "DELETE", "IMPORT", "EXPORT"] },
-    { key: "SERVICE_ENROLLMENT", label: "Service Enrollments", actions: ["READ", "WRITE", "UPDATE", "DELETE", "IMPORT", "EXPORT"] },
-    { key: "COURSE", label: "Courses", actions: ["READ", "WRITE", "UPDATE", "DELETE", "IMPORT", "EXPORT"] },
-    { key: "COURSE_ENROLLMENT", label: "Course Enrollments", actions: ["READ", "WRITE", "UPDATE", "DELETE", "IMPORT", "EXPORT"] },
-    { key: "RPC", label: "RPC Enquiries", actions: ["READ", "WRITE", "UPDATE", "DELETE", "IMPORT", "EXPORT"] },
-    { key: "PROJECT", label: "Projects", actions: ["READ", "WRITE", "UPDATE", "DELETE", "IMPORT", "EXPORT"] },
-    { key: "USER", label: "Mobile Users", actions: ["READ", "WRITE", "UPDATE", "DELETE"] },
-    { key: "COMPANY_USER", label: "Company Users", actions: ["READ", "WRITE", "UPDATE", "DELETE"] },
-    { key: "ROLE", label: "Roles", actions: ["READ", "WRITE", "UPDATE", "DELETE"] },
-    { key: "STUDENT", label: "Students", actions: ["READ", "WRITE", "UPDATE", "DELETE"] },
-    { key: "DASHBOARD", label: "Dashboard", actions: ["VIEW"] },
-];
+const buildPermissions = (
+    existingPermissions: (ExistingModulePermission | string)[] = []
+): UserPermission[] => {
+    const flatSet = new Set(
+        existingPermissions.filter((item): item is string => typeof item === "string")
+    );
 
-const allActionLabels: { key: ModuleAction; label: string }[] = [
-    { key: "READ", label: "Read" },
-    { key: "WRITE", label: "Write" },
-    { key: "UPDATE", label: "Update" },
-    { key: "DELETE", label: "Delete" },
-    { key: "IMPORT", label: "Import" },
-    { key: "EXPORT", label: "Export" },
-    { key: "VIEW", label: "View" },
-];
-
-
-const buildPermissions = (existingPermissions: any[] = []): UserPermission[] =>
-    moduleConfig.map((m) => {
-        const existing = existingPermissions.find((item) => item.module === m.key);
+    return companyUserModuleConfig.map((m) => {
+        const existing = existingPermissions.find(
+            (item): item is ExistingModulePermission =>
+                typeof item === "object" && item !== null && item.module === m.key
+        );
         const actions = {} as Record<ModuleAction, boolean>;
         allActionLabels.forEach((a) => {
             if (!m.actions.includes(a.key)) {
                 actions[a.key] = false;
                 return;
             }
+            const flatKey = `${m.key}_${a.key}`;
+            if (flatSet.has(flatKey)) {
+                actions[a.key] = true;
+                return;
+            }
             if (a.key === "WRITE") actions[a.key] = Boolean(existing?.canCreate);
             else if (a.key === "READ") actions[a.key] = Boolean(existing?.canRead);
+            else if (a.key === "UPDATE") actions[a.key] = Boolean(existing?.canUpdate);
             else if (a.key === "DELETE") actions[a.key] = Boolean(existing?.canDelete);
             else if (a.key === "IMPORT") actions[a.key] = Boolean(existing?.canImport);
             else if (a.key === "EXPORT") actions[a.key] = Boolean(existing?.canExport);
-            else actions[a.key] = false;
+            else if (a.key === "VIEW") actions[a.key] = Boolean(existing?.canView);
+            else if (a.key === "SEND") actions[a.key] = Boolean(existing?.canSend);
         });
         return { module: m.key, label: m.label, actions };
+    });
+};
+
+const sanitizeUserPermissions = (permissions: UserPermission[]): string[] =>
+    permissionsToFlat(permissions).filter((perm) => {
+        const prefix = perm.split("_").slice(0, -1).join("_");
+        return VALID_USER_MODULES.has(prefix);
     });
 
 export default function AddUser() {
@@ -93,10 +122,10 @@ export default function AddUser() {
         confirm_pass: "",
         department: "",
         profile_img: null as File | null,
-        status: "",
+        status: "Active",
         phone_number: "",
-        permissions: buildPermissions([])
-    })
+        permissions: buildPermissions([]),
+    });
 
     useEffect(() => {
         if (!isEdit || !id) return;
@@ -109,16 +138,16 @@ export default function AddUser() {
                     setUserData({
                         id: String(fetched.id),
                         roleId: fetched.roleId,
-                        name: fetched.name,
-                        email: fetched.email,
-                        role: fetched.roleName,
+                        name: fetched.name ?? "",
+                        email: fetched.email ?? "",
+                        role: fetched.roleName ?? "",
                         password: "",
                         confirm_pass: "",
-                        department: "",
+                        department: fetched.department ?? "",
                         profile_img: null,
                         status: fetched.active ? "Active" : "Inactive",
-                        phone_number: "",
-                        permissions: buildPermissions(fetched.permissions),
+                        phone_number: fetched.phoneNumber ?? fetched.phone_number ?? "",
+                        permissions: buildPermissions(fetched.permissions ?? []),
                     });
                 }
             } catch (err) {
@@ -130,8 +159,8 @@ export default function AddUser() {
         loadUser();
     }, [id, isEdit]);
 
-
-    const isEveryPermissionSelected = (permission: UserPermission, moduleActions: ModuleAction[]) => moduleActions.every((a) => permission.actions[a]);
+    const isEveryPermissionSelected = (permission: UserPermission, moduleActions: ModuleAction[]) =>
+        moduleActions.every((a) => permission.actions[a]);
 
     const handlePermissionChange = (module: string, action: ModuleAction, checked: boolean) => {
         setUserData((prev) => ({
@@ -140,45 +169,60 @@ export default function AddUser() {
                 permission.module === module
                     ? { ...permission, actions: { ...permission.actions, [action]: checked } }
                     : permission
-            )
+            ),
         }));
     };
+
     const handleAllPermissionChange = (module: string, checked: boolean) => {
         setUserData((prev) => ({
             ...prev,
             permissions: prev.permissions.map((permission) => {
                 if (permission.module !== module) return permission;
                 const newActions = { ...permission.actions };
-                Object.keys(newActions).forEach((k) => { newActions[k as ModuleAction] = checked; });
+                Object.keys(newActions).forEach((k) => {
+                    newActions[k as ModuleAction] = checked;
+                });
                 return { ...permission, actions: newActions };
-            })
+            }),
         }));
     };
 
     const handleSubmit = async () => {
+        if (!userData.name.trim()) {
+            alert("Please enter full name");
+            return;
+        }
+        if (!userData.email.trim()) {
+            alert("Please enter email");
+            return;
+        }
         if (!userData.roleId) {
             alert("Please select a role");
             return;
         }
 
-        const permissionArray: string[] = [];
-        userData.permissions.forEach((perm) => {
-            const config = moduleConfig.find((m) => m.key === perm.module)!;
-            config.actions.forEach((action) => {
-                if (perm.actions[action]) {
-                    permissionArray.push(`${perm.module}_${action}`);
-                }
-            });
-        });
+        const permissionArray = sanitizeUserPermissions(userData.permissions);
 
         try {
             if (isEdit) {
-                const userUpdateRes = await api.put(`admin/users/${id}`, {
-                    name: userData.name,
+                const updatePayload: Record<string, unknown> = {
+                    name: userData.name.trim(),
+                    email: userData.email.trim(),
                     roleId: userData.roleId,
                     active: userData.status === "Active",
+                    department: userData.department || undefined,
+                    phoneNumber: userData.phone_number || undefined,
                     permissions: permissionArray,
-                });
+                };
+                if (userData.password) {
+                    if (userData.password !== userData.confirm_pass) {
+                        alert("Passwords do not match");
+                        return;
+                    }
+                    updatePayload.password = userData.password;
+                }
+
+                const userUpdateRes = await api.put(`admin/users/${id}`, updatePayload);
 
                 if (userUpdateRes.data?.success) {
                     navigate(-1);
@@ -188,16 +232,18 @@ export default function AddUser() {
                 return;
             }
 
-            if (userData.password !== userData.confirm_pass) {
-                alert("Passwords do not match");
+            if (!userData.password || userData.password !== userData.confirm_pass) {
+                alert("Please enter matching passwords");
                 return;
             }
 
             const userRes = await api.post("admin/users", {
-                name: userData.name,
-                email: userData.email,
+                name: userData.name.trim(),
+                email: userData.email.trim(),
                 password: userData.password,
                 roleId: userData.roleId,
+                department: userData.department || undefined,
+                phoneNumber: userData.phone_number || undefined,
                 permissions: permissionArray,
             });
 
@@ -216,7 +262,13 @@ export default function AddUser() {
             try {
                 const res = await api.get("admin/roles");
                 if (res.data?.success) {
-                    setRoleOptions(res.data.data.map((r: any) => ({ label: r.name, value: String(r.id), id: r.id })));
+                    setRoleOptions(
+                        res.data.data.map((r: any) => ({
+                            label: r.name,
+                            value: String(r.id),
+                            id: r.id,
+                        }))
+                    );
                 }
             } catch (err) {
                 console.error("Failed to load roles", err);
@@ -239,13 +291,16 @@ export default function AddUser() {
                 <ArrowLeft className="cursor-pointer dark:text-white" onClick={() => navigate(-1)} />
                 <BreadCrump
                     title={isEdit ? "Edit User" : "Add New User"}
-                    subtitles={isEdit ? "Update user account and permissions" : "Create a new user account"}
+                    subtitles={
+                        isEdit ? "Update user account and permissions" : "Create a new user account"
+                    }
                 />
             </section>
-            <section className="border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 
-            rounded-lg shadow-xl p-4 space-y-4">
-                <p className="text-lg font-semibold dark:text-white">{isEdit ? "Edit User Information" : "User Information"}</p>
-                <form action="" className="space-y-4">
+            <section className="border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 rounded-lg shadow-xl p-4 space-y-4">
+                <p className="text-lg font-semibold dark:text-white">
+                    {isEdit ? "Edit User Information" : "User Information"}
+                </p>
+                <form onSubmit={(e) => e.preventDefault()} className="space-y-4">
                     <div className="grid grid-cols-2 gap-4">
                         <AllInputFields
                             label="Full Name"
@@ -272,17 +327,23 @@ export default function AddUser() {
                             name="password"
                             value={userData.password}
                             onChange={(e) => setUserData({ ...userData, password: e.target.value })}
-                            required
+                            required={!isEdit}
                             type="password"
-                            placeholder="Enter the User Password"
+                            placeholder={
+                                isEdit
+                                    ? "Leave blank to keep current password"
+                                    : "Enter the User Password"
+                            }
                         />
                         <AllInputFields
                             label="Confirm Password"
                             labelFor="confirm_pass"
                             name="confirm_pass"
                             value={userData.confirm_pass}
-                            onChange={(e) => setUserData({ ...userData, confirm_pass: e.target.value })}
-                            required
+                            onChange={(e) =>
+                                setUserData({ ...userData, confirm_pass: e.target.value })
+                            }
+                            required={!isEdit}
                             type="password"
                             placeholder="Confirm the User Password"
                         />
@@ -291,8 +352,9 @@ export default function AddUser() {
                             labelFor="phone_number"
                             name="phone_number"
                             value={userData.phone_number}
-                            onChange={(e) => setUserData({ ...userData, phone_number: e.target.value })}
-                            required
+                            onChange={(e) =>
+                                setUserData({ ...userData, phone_number: e.target.value })
+                            }
                             type="text"
                             placeholder="e.g , +91 98745 63210"
                         />
@@ -304,7 +366,11 @@ export default function AddUser() {
                             onChange={(e) => {
                                 const selectedId = Number(e.target.value);
                                 const selectedRole = roleOptions.find((r) => r.id === selectedId);
-                                setUserData({ ...userData, roleId: selectedId, role: selectedRole?.label ?? "" });
+                                setUserData({
+                                    ...userData,
+                                    roleId: selectedId,
+                                    role: selectedRole?.label ?? "",
+                                });
                             }}
                             required
                             placeholder="Select role"
@@ -316,8 +382,9 @@ export default function AddUser() {
                             labelFor="department"
                             name="department"
                             value={userData.department}
-                            onChange={(e) => setUserData({ ...userData, department: e.target.value })}
-                            required
+                            onChange={(e) =>
+                                setUserData({ ...userData, department: e.target.value })
+                            }
                             placeholder="Select department of the employee"
                             isDropDown={true}
                             options={[
@@ -342,7 +409,7 @@ export default function AddUser() {
                                 { label: "Active", value: "Active" },
                                 { label: "Inactive", value: "Inactive" },
                                 { label: "Suspended", value: "Suspended" },
-                                { label: "Disabled", value: "Disabled" }
+                                { label: "Disabled", value: "Disabled" },
                             ]}
                         />
                     </div>
@@ -352,7 +419,7 @@ export default function AddUser() {
                             labelFor="profile_img"
                             type="file"
                             name="profile_img"
-                            required
+                            required={!isEdit}
                             onChange={(e) => {
                                 const input = e.currentTarget as HTMLInputElement;
                                 setUserData({ ...userData, profile_img: input.files?.[0] ?? null });
@@ -364,7 +431,9 @@ export default function AddUser() {
             <section className="space-y-4 border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 rounded-lg p-4">
                 <div className="space-y-1">
                     <p className="font-semibold text-lg dark:text-white">Module Permissions</p>
-                    <p className="font-semibold text-sm text-gray-500 ">Select permissions for each module. Admin role has all permissions by default.</p>
+                    <p className="font-semibold text-sm text-gray-500">
+                        Select permissions for each module. Admin role has all permissions by default.
+                    </p>
                 </div>
                 <div className="overflow-x-auto rounded-lg border border-gray-200 dark:border-gray-800">
                     <table className="w-full min-w-[900px] border-collapse bg-white dark:bg-gray-900">
@@ -388,9 +457,14 @@ export default function AddUser() {
                         </thead>
                         <tbody>
                             {userData.permissions.map((permission) => {
-                                const config = moduleConfig.find((m) => m.key === permission.module)!;
+                                const config = companyUserModuleConfig.find(
+                                    (m) => m.key === permission.module
+                                )!;
                                 return (
-                                    <tr key={permission.module} className="border-b border-gray-200 last:border-b-0 dark:border-gray-800">
+                                    <tr
+                                        key={permission.module}
+                                        className="border-b border-gray-200 last:border-b-0 dark:border-gray-800"
+                                    >
                                         <td className="px-5 py-4 text-sm font-semibold text-gray-950 dark:text-white">
                                             {permission.label}
                                         </td>
@@ -401,7 +475,11 @@ export default function AddUser() {
                                                         type="checkbox"
                                                         checked={permission.actions[column.key]}
                                                         onChange={(event) =>
-                                                            handlePermissionChange(permission.module, column.key, event.target.checked)
+                                                            handlePermissionChange(
+                                                                permission.module,
+                                                                column.key,
+                                                                event.target.checked
+                                                            )
                                                         }
                                                         className="h-5 w-5 cursor-pointer rounded border-gray-400 accent-yellow-400"
                                                         aria-label={`${permission.label} ${column.label}`}
@@ -414,9 +492,15 @@ export default function AddUser() {
                                         <td className="px-5 py-4 text-center">
                                             <input
                                                 type="checkbox"
-                                                checked={isEveryPermissionSelected(permission, config.actions)}
+                                                checked={isEveryPermissionSelected(
+                                                    permission,
+                                                    config.actions
+                                                )}
                                                 onChange={(event) =>
-                                                    handleAllPermissionChange(permission.module, event.target.checked)
+                                                    handleAllPermissionChange(
+                                                        permission.module,
+                                                        event.target.checked
+                                                    )
                                                 }
                                                 className="h-5 w-5 cursor-pointer rounded border-gray-400 accent-yellow-400"
                                                 aria-label={`${permission.label} all permissions`}
@@ -446,5 +530,5 @@ export default function AddUser() {
                 </div>
             </section>
         </main>
-    )
+    );
 }

@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
+import { useAuth } from "../../context/AuthContext";
 import { formatDateTime, getErrorMessage } from "../../utils/examApi";
+import { hasPermission } from "../../utils/permissions";
 import {
     SEGMENTS,
     getRules,
@@ -14,6 +16,7 @@ import {
 interface RuleCardProps {
     rule: NotificationRule;
     onSaved: () => void;
+    canUpdate: boolean;
 }
 
 const toPayload = (rule: NotificationRule): RulePayload => ({
@@ -26,7 +29,7 @@ const toPayload = (rule: NotificationRule): RulePayload => ({
     maxAgeHours: rule.maxAgeHours,
 });
 
-function RuleCard({ rule, onSaved }: RuleCardProps) {
+function RuleCard({ rule, onSaved, canUpdate }: RuleCardProps) {
     const [draft, setDraft] = useState<RulePayload>(toPayload(rule));
     const [saving, setSaving] = useState<boolean>(false);
 
@@ -58,6 +61,7 @@ function RuleCard({ rule, onSaved }: RuleCardProps) {
                 type="number"
                 min={0}
                 value={draft[key]}
+                disabled={!canUpdate}
                 onChange={(e) => setDraft((prev) => ({ ...prev, [key]: Number(e.target.value) }))}
                 className="w-28 rounded-md border border-gray-300 px-2 py-1"
             />
@@ -80,6 +84,7 @@ function RuleCard({ rule, onSaved }: RuleCardProps) {
                     <input
                         type="checkbox"
                         checked={draft.enabled}
+                        disabled={!canUpdate}
                         onChange={(e) => setDraft((prev) => ({ ...prev, enabled: e.target.checked }))}
                     />
                     {draft.enabled ? "Enabled" : "Disabled"}
@@ -90,6 +95,7 @@ function RuleCard({ rule, onSaved }: RuleCardProps) {
                 type="text"
                 maxLength={100}
                 value={draft.title}
+                disabled={!canUpdate}
                 onChange={(e) => setDraft((prev) => ({ ...prev, title: e.target.value }))}
                 className="rounded-md border border-gray-300 px-3 py-2"
                 placeholder="Notification title"
@@ -98,6 +104,7 @@ function RuleCard({ rule, onSaved }: RuleCardProps) {
                 rows={2}
                 maxLength={500}
                 value={draft.body}
+                disabled={!canUpdate}
                 onChange={(e) => setDraft((prev) => ({ ...prev, body: e.target.value }))}
                 className="rounded-md border border-gray-300 px-3 py-2"
                 placeholder="Message ({name} = user's first name)"
@@ -110,7 +117,7 @@ function RuleCard({ rule, onSaved }: RuleCardProps) {
                 {numberField("Stop after (hours)", "maxAgeHours")}
             </div>
 
-            <div>
+            {canUpdate && <div>
                 <button
                     type="button"
                     disabled={!dirty || saving}
@@ -119,12 +126,15 @@ function RuleCard({ rule, onSaved }: RuleCardProps) {
                 >
                     {saving ? "Saving..." : "Save"}
                 </button>
-            </div>
+            </div>}
         </div>
     );
 }
 
 export default function NotificationRules() {
+    const { permissions } = useAuth();
+    const canWrite = hasPermission(permissions, "NOTIFICATION_RULE", "WRITE");
+    const canUpdate = hasPermission(permissions, "NOTIFICATION_RULE", "UPDATE");
     const [rules, setRules] = useState<NotificationRule[]>([]);
     const [result, setResult] = useState<AutoRunResult | null>(null);
     const [running, setRunning] = useState<boolean>(false);
@@ -181,14 +191,14 @@ export default function NotificationRules() {
                     >
                         Preview (dry run)
                     </button>
-                    <button
+                    {canWrite && <button
                         type="button"
                         disabled={running}
                         onClick={() => handleRun(false)}
                         className="rounded-md bg-amber-500 px-4 py-2 text-sm font-semibold text-white hover:bg-amber-600 disabled:opacity-50"
                     >
                         Run now
-                    </button>
+                    </button>}
                 </div>
             </div>
 
@@ -211,7 +221,7 @@ export default function NotificationRules() {
 
             <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
                 {rules.map((rule) => (
-                    <RuleCard key={rule.segment} rule={rule} onSaved={loadRules} />
+                    <RuleCard key={rule.segment} rule={rule} onSaved={loadRules} canUpdate={canUpdate} />
                 ))}
             </div>
         </main>

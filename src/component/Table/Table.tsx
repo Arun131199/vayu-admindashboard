@@ -41,6 +41,8 @@ type TableProps<T> = {
     onServerQueryChange?: (query: TableQuery) => void;
     showRowActions?: boolean;
     renderRowActions?: (row: T) => React.ReactNode;
+    includeDefaultRowActions?: boolean;
+    rowActionIconSize?: number;
     tableActionFeatures?: TableActionFeatures;
     onViewRow?: (row: T) => void;
     onEditRow?: (row: T) => void;
@@ -63,6 +65,8 @@ export default function Table<T>({
     onServerQueryChange,
     showRowActions,
     renderRowActions,
+    includeDefaultRowActions = false,
+    rowActionIconSize = 16,
     tableActionFeatures,
     onViewRow,
     onEditRow,
@@ -234,6 +238,41 @@ export default function Table<T>({
     };
 
     const closeSuccessPopup = () => setSuccessPopup(null);
+
+    const renderDefaultRowActions = (row: T) => (
+        <div className="flex items-center gap-2">
+            {resolvedTableActionFeatures.showView && (
+                <UniverselButton
+                    icon={Eye}
+                    onClick={() => onViewRow?.(row)}
+                    label="View"
+                    showTooltip={false}
+                    iconSize={rowActionIconSize}
+                />
+            )}
+            {resolvedTableActionFeatures.showEdit && (
+                <UniverselButton
+                    icon={Pencil}
+                    onClick={() => onEditRow?.(row)}
+                    label="Edit"
+                    showTooltip={false}
+                    iconSize={rowActionIconSize}
+                />
+            )}
+            {resolvedTableActionFeatures.showDelete && (
+                <UniverselButton
+                    icon={Trash}
+                    onClick={() => {
+                        setDeleteTargetRow(row);
+                        setActivePanel("deleteConfirm");
+                    }}
+                    label="Delete"
+                    showTooltip={false}
+                    iconSize={rowActionIconSize}
+                />
+            )}
+        </div>
+    );
 
     const handleDeleteConfirm = async () => {
         setActionLoading("delete");
@@ -741,37 +780,14 @@ export default function Table<T>({
                 onSelectedRowIdsChange={setSelectedRowIds}
                 showRowActions={showRowActions}
                 renderRowActions={
-                    renderRowActions ??
-                    ((row) => (
-                        <div className="flex items-center gap-2">
-                            {resolvedTableActionFeatures.showView && (
-                                <UniverselButton
-                                    icon={Eye}
-                                    onClick={() => {
-                                        onViewRow?.(row);
-                                    }}
-                                    label="View"
-                                />
-                            )}
-                            {resolvedTableActionFeatures.showEdit && (
-                                <UniverselButton
-                                    icon={Pencil}
-                                    onClick={() => onEditRow?.(row)}
-                                    label="Edit"
-                                />
-                            )}
-                            {resolvedTableActionFeatures.showDelete && (
-                                <UniverselButton
-                                    icon={Trash}
-                                    onClick={() => {
-                                        setDeleteTargetRow(row);
-                                        setActivePanel("deleteConfirm");
-                                    }}
-                                    label="Delete"
-                                />
-                            )}
-                        </div>
-                    ))
+                    renderRowActions
+                        ? (row) => (
+                            <>
+                                {includeDefaultRowActions && renderDefaultRowActions(row)}
+                                {renderRowActions(row)}
+                            </>
+                        )
+                        : renderDefaultRowActions
                 }
             />
 

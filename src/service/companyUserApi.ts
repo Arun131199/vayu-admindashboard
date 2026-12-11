@@ -17,6 +17,9 @@ export interface CompanyUserRow {
     roleName: string;
     active: boolean;
     createdAt: string;
+    department?: string;
+    phoneNumber?: string;
+    phone_number?: string;
     permissions: ModulePermission[];
     isOnline: boolean;
 }

@@ -8,6 +8,8 @@ import {
     Calendar,
     RefreshCw,
     FileText,
+    Store,
+    Wrench,
 } from "lucide-react";
 import StatusCard from "../../../component/Cards/StatusCard";
 import { useSearchParams, useNavigate } from "react-router-dom";
@@ -32,8 +34,10 @@ import { exportCourseEnrollments, importCourseEnrollments } from "../../../servi
 import { archiveRecords, getArchivedIds, restoreRecord, type ArchiveLeadType } from "../../../service/archiveApi";
 import { getArchivedCourseEnrollments, restoreCourseEnrollment } from "../../../service/courseEnrollmentApi";
 import { toast } from "sonner";
+import AdminBusinessEnquiries from "../../Jobs/AdminBusinessEnquiries";
+import AdminRepairRequests from "../../Jobs/AdminRepairRequests";
 
-type TabKey = "products" | "services" | "courses" | "rpc" | "appointments" | "replacements";
+type TabKey = "products" | "services" | "courses" | "rpc" | "appointments" | "replacements" | "repair" | "business";
 
 const tabToLeadType: Partial<Record<TabKey, LeadType>> = {
     products: "PRODUCT",
@@ -41,6 +45,7 @@ const tabToLeadType: Partial<Record<TabKey, LeadType>> = {
     courses: "COURSE",
     appointments: "APPOINTMENT",
     replacements: "REPLACEMENT",
+    repair: "REPAIR"
 };
 
 const orderStatusBadge: Record<string, string> = {
@@ -117,7 +122,12 @@ export default function BookingMain() {
         rpc: "RPC",
         appointments: "APPOINTMENT",
         replacements: "REPLACEMENT",
+        repair: "REPAIR",
+        business: "BUSINESS"
     };
+
+    const { role } = useAuth();
+    const canViewAllLeads = ["ADMIN", "SUPER_ADMIN"].includes((role ?? "").toUpperCase());
 
     const loadAssignments = useCallback(async (tab: TabKey) => {
         const leadType = tabToLeadType[tab];
@@ -140,7 +150,7 @@ export default function BookingMain() {
         setError(null);
         try {
             const all = await getAllOrders();
-            if (isAdmin) {
+            if (canViewAllLeads) {
                 setOrders(all);
             } else {
                 const myIds = await getMyLeadIds("PRODUCT");
@@ -152,14 +162,15 @@ export default function BookingMain() {
         } finally {
             setLoading(false);
         }
-    }, [isAdmin]);
+    }, [canViewAllLeads]);
+
 
     const loadServiceEnrollments = useCallback(async () => {
         setLoading(true);
         setError(null);
         try {
             const all = await getAllServiceEnrollments();
-            if (isAdmin) {
+            if (canViewAllLeads) {
                 setServiceEnrollments(all);
             } else {
                 const myIds = await getMyLeadIds("SERVICE");
@@ -171,14 +182,14 @@ export default function BookingMain() {
         } finally {
             setLoading(false);
         }
-    }, [isAdmin]);
+    }, [canViewAllLeads]);
 
     const loadCourseEnrollments = useCallback(async () => {
         setLoading(true);
         setError(null);
         try {
             const all = await getAllCourseEnrollments();
-            if (isAdmin) {
+            if (canViewAllLeads) {
                 setCourseEnrollments(all);
             } else {
                 const myIds = await getMyLeadIds("COURSE");
@@ -190,13 +201,13 @@ export default function BookingMain() {
         } finally {
             setLoading(false);
         }
-    }, [isAdmin]);
+    }, [canViewAllLeads]);
 
     const loadRpcEnquiries = useCallback(async () => {
         setLoading(true);
         setError(null);
         try {
-            const data = isAdmin ? await getAllRpcEnquiries() : await getMyAssignedLeads();
+            const data = canViewAllLeads ? await getAllRpcEnquiries() : await getMyAssignedLeads();
             setRpcEnquiries(data);
         } catch (err) {
             console.error(err);
@@ -204,13 +215,13 @@ export default function BookingMain() {
         } finally {
             setLoading(false);
         }
-    }, [isAdmin]);
+    }, [canViewAllLeads]);
 
     const loadAppointments = useCallback(async () => {
         setLoading(true);
         try {
             const all = await getAllAppointments();
-            if (isAdmin) {
+            if (canViewAllLeads) {
                 setAppointments(all);
             } else {
                 const myIds = await getMyLeadIds("APPOINTMENT");
@@ -221,13 +232,13 @@ export default function BookingMain() {
         } finally {
             setLoading(false);
         }
-    }, [isAdmin]);
+    }, [canViewAllLeads]);
 
     const loadReplacements = useCallback(async () => {
         setLoading(true);
         try {
             const all = await getAllReplacements();
-            if (isAdmin) {
+            if (canViewAllLeads) {
                 setReplacements(all);
             } else {
                 const myIds = await getMyLeadIds("REPLACEMENT");
@@ -238,7 +249,7 @@ export default function BookingMain() {
         } finally {
             setLoading(false);
         }
-    }, [isAdmin]);
+    }, [canViewAllLeads]);
 
     const loadArchivedIds = useCallback(async (tab: TabKey) => {
         const archiveType = tabToArchiveType[tab];
@@ -416,6 +427,54 @@ export default function BookingMain() {
         },
         { key: "bookingDate", header: "Booking Date", sortable: true, accessor: "bookingDate", widthClassName: "w-36" },
         { key: "slotTime", header: "Slot", accessor: "slotTime", widthClassName: "w-32" },
+        {
+            key: "address",
+            header: "Address",
+            accessor: "address",
+            widthClassName: "min-w-[220px] max-w-[320px]",
+            cell: (row) => (
+                <p className="whitespace-normal break-words" title={row.address}>
+                    {row.address || "-"}
+                </p>
+            )
+        },
+        {
+            key: "assignedPilot",
+            header: "Assigned Pilot",
+            accessor: (row) => row.assignedPilotName ?? (row.assignedPilotId ? `Pilot #${row.assignedPilotId}` : "Unassigned"),
+            widthClassName: "min-w-[160px]",
+            cell: (row) => (
+                <div className="flex flex-col">
+                    <span className="font-medium">{row.assignedPilotName || (row.assignedPilotId ? `Pilot #${row.assignedPilotId}` : "Unassigned")}</span>
+                    <span className="text-sm text-gray-500">{row.assignedPilotPhone || "No phone number"}</span>
+                </div>
+            )
+        },
+        {
+            key: "paymentDetails",
+            header: "Payment",
+            accessor: (row) => [
+                row.amount == null ? "" : row.amount.toString(),
+                row.paymentStatus,
+                row.paymentReference
+            ].filter((value) => value != null && value !== "").join(" "),
+            widthClassName: "min-w-[180px]",
+            cell: (row) => (
+                <div className="flex flex-col items-start gap-1">
+                    <span className="font-medium">
+                        {row.amount == null ? "N/A" : `₹${row.amount.toLocaleString("en-IN")}`}
+                    </span>
+                    <span className={`inline-flex min-w-20 justify-center rounded-full px-3 py-1 text-xs font-semibold ${row.paymentStatus === "PAID" ? "bg-green-100 text-green-700" : row.paymentStatus === "FAILED" || row.paymentStatus === "REFUNDED" ? "bg-red-100 text-red-700" : "bg-yellow-100 text-yellow-700"}`}>
+                        {row.paymentStatus || "N/A"}
+                    </span>
+                    {row.paymentReference && (
+                        <span className="max-w-45 truncate text-xs text-gray-500" title={row.paymentReference}>
+                            Ref: {row.paymentReference}
+                        </span>
+                    )}
+                </div>
+            )
+        },
         {
             key: "additionalNotes",
             header: "Message",
@@ -765,6 +824,8 @@ export default function BookingMain() {
         { id: 4, value: "rpc", label: "RPC Enquiries", icon: IdCard },
         { id: 5, value: "appointments", label: "Appointments", icon: Calendar },
         { id: 6, value: "replacements", label: "Replacements", icon: RefreshCw },
+        { id: 7, value: "business", label: "Business Request", icon: Store },
+        { id: 8, value: "repair", label: "Repair Request", icon: Wrench }
     ];
 
     const appointmentColumns = useMemo<ColumnDef<AppointmentRow>[]>(() => [
@@ -1078,6 +1139,16 @@ export default function BookingMain() {
                                 onShowArchive={handleShowArchive}
                             />
                         )}
+                        {
+                            activeTab === "business" && (
+                                <AdminBusinessEnquiries />
+                            )
+                        }
+                        {
+                            activeTab === "repair" && (
+                                <AdminRepairRequests />
+                            )
+                        }
                     </>}
                     {viewingArchived ? (
                         <div className="space-y-4">

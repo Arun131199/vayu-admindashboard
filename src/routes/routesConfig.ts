@@ -1,9 +1,40 @@
-import { Bell, BellRing, BookOpenCheck, CalendarCheck, CalendarClock, CalendarDays, CircleUserRound, ClipboardList, FingerprintPattern, FolderKanban, GalleryThumbnails, GraduationCap, HandPlatter, House, LayoutDashboard, MessageCircleMore, Package, Scale, Settings, Shield, User2, Users } from "lucide-react";
+import {
+  Bell,
+  BellRing,
+  BookOpenCheck,
+  BriefcaseBusiness,
+  CalendarCheck,
+  CalendarClock,
+  CalendarDays,
+  ChartBarStacked,
+  CircleUserRound,
+  ClipboardList,
+  FingerprintPattern,
+  FolderKanban,
+  GalleryThumbnails,
+  GraduationCap,
+  HandPlatter,
+  House,
+  LayoutDashboard,
+  LayoutList,
+  MessageCircleMore,
+  Package,
+  Plane,
+  Scale,
+  Settings,
+  Shield,
+  TicketPercent,
+  User2,
+  Users,
+  type LucideIcon,
+} from "lucide-react";
+import type { ComponentType } from "react";
 import BookingAndEnquiry from "../pages/BookingAndEnquiry/BookingAndEnquiry";
 import Dashboard from "../pages/Dashboard/Dashboard";
 import Products from "../pages/Products/Products";
 import ProjectAndClient from "../pages/ProjectAndClients/ProjectAndClients";
 import Service from "../pages/Service/Service";
+import ServiceCategories from "../pages/Service/ServiceCategories";
 import Students from "../pages/Students/Students";
 import UserManagement from "../pages/UserManagement/UserManagement";
 import HomePage from "../pages/WebSettings/HomePage";
@@ -20,8 +51,22 @@ import CourseBatches from "../pages/CourseBatches/CourseBatches";
 import MobileUsersPage from "../pages/MobileUsers/MobileUsersPage";
 import PushNotifications from "../pages/PushNotifications/Notifications";
 import NotificationRules from "../pages/PushNotifications/NotificationRules";
+import MyAssignedTasks from "../pages/Tasks/MyAssignedTasks";
+import Jobs from "../pages/Jobs/Jobs";
+import CourseCategories from "../pages/Courses/main/CourseCategories";
+import CouponUsageSection from "../pages/coupons/CouponUsageSection";
+import Pilots from "../pages/Pilots/Pilots";
 
-export const routesConfig = [
+export type AppRouteItem = {
+  name: string;
+  path?: string;
+  icon: LucideIcon;
+  element?: ComponentType;
+  moduleKey?: string;
+  children?: AppRouteItem[];
+};
+
+export const routesConfig: AppRouteItem[] = [
   {
     name: "Dashboard",
     path: "dashboard",
@@ -37,6 +82,13 @@ export const routesConfig = [
     moduleKey: "SERVICE",
   },
   {
+    name: "Service Categories",
+    path: "service/categories",
+    icon: ChartBarStacked,
+    element: ServiceCategories,
+    moduleKey: "SERVICE",
+  },
+  {
     name: "Courses",
     path: "courses",
     icon: GraduationCap,
@@ -44,11 +96,25 @@ export const routesConfig = [
     moduleKey: "COURSE",
   },
   {
+    name:"Course Categories",
+    path:"courses-categories",
+    icon: GraduationCap,
+    element:CourseCategories,
+    moduleKey:"COURSE",
+  },
+  {
     name: "Booking & Enquiry",
     path: "booking_enquiry",
     icon: CalendarDays,
     element: BookingAndEnquiry,
     moduleKey: "ORDER",
+  },
+  {
+    name: "Pilots",
+    path: "pilots",
+    icon: Plane,
+    element: Pilots,
+    moduleKey: "SERVICE_ENROLLMENT",
   },
   {
     name: "Products",
@@ -93,25 +159,39 @@ export const routesConfig = [
     moduleKey: "USER",
   },
   {
-    name:"Test",
-    path:"test",
-    icon:BookOpenCheck,
-    element:BookingAndEnquiry,
-    moduleKey: undefined
+    name:"Coupons",
+    path:"coupons",
+    icon:TicketPercent,
+    element:CouponUsageSection,
+    moduleKey:"COUPONS"
   },
   {
-    name:"Push Notification",
-    path:"push-notification",
-    icon:BellRing,
-    element:PushNotifications,
-    moduleKey:undefined
+    name: "Test",
+    path: "test",
+    icon: BookOpenCheck,
+    element: BookingAndEnquiry,
+    moduleKey: "MOBILE_TEST",
   },
   {
-    name:"Notification Rules",
-    path:"notification-rules",
-    icon:Scale,
-    element:NotificationRules,
-    moduleKey:undefined
+    name: "Jobs",
+    path: "create-jobs",
+    icon: BriefcaseBusiness,
+    element: Jobs,
+    moduleKey: "JOB",
+  },
+  {
+    name: "Push Notification",
+    path: "push-notification",
+    icon: BellRing,
+    element: PushNotifications,
+    moduleKey: "NOTIFICATION",
+  },
+  {
+    name: "Notification Rules",
+    path: "notification-rules",
+    icon: Scale,
+    element: NotificationRules,
+    moduleKey: "NOTIFICATION",
   },
   {
     name: "User Management",
@@ -123,69 +203,84 @@ export const routesConfig = [
   {
     name: "Roles",
     path: "roles",
-    icon: Shield, 
+    icon: Shield,
     element: Roles,
     moduleKey: "ROLE",
   },
   {
-  name: "Calendar",
-  path: "calendar",
-  icon: CalendarDays,
-  element: Calendar,
-  moduleKey: undefined,
-},
-{
-  name: "Tasks & Follow-ups",
-  path: "tasks",
-  icon: ClipboardList,
-  element: Tasks,
-  moduleKey: undefined,
-},
-{
-  name: "Notifications",
-  path: "notifications",
-  icon: Bell,
-  element: Notifications,
-  moduleKey: undefined,
-},
+    name: "Calendar",
+    path: "calendar",
+    icon: CalendarDays,
+    element: Calendar,
+    moduleKey: "CALENDAR",
+  },
+  {
+    name: "Notifications",
+    path: "notifications",
+    icon: Bell,
+    element: Notifications,
+    moduleKey: "NOTIFICATION",
+  },
+  {
+    name: "Tasks & Follow-ups",
+    icon: ClipboardList,
+    children: [
+      {
+        name: "Create Task",
+        path: "tasks",
+        icon: LayoutList,
+        element: Tasks,
+        moduleKey: "TASK",
+      },
+      {
+        name: "My Assigned Tasks",
+        path: "my-assigned-tasks",
+        icon: LayoutList,
+        element: MyAssignedTasks,
+        moduleKey: "ASSIGNED_TASK",
+      }, 
+    ],
+  },
   {
     name: "Web Settings",
+    path: "web-settings",
     icon: Settings,
+    moduleKey: "WEB_SETTINGS",
     children: [
       {
         name: "Home Page",
         path: "web-settings/home",
         element: HomePage,
         icon: House,
-        moduleKey: "DASHBOARD",
+        moduleKey: "WEB_SETTINGS",
       },
       {
         name: "Notification",
         path: "web-settings/notification",
         element: NotificationSettings,
         icon: Bell,
-        moduleKey: "DASHBOARD",
+        moduleKey: "WEB_SETTINGS",
       },
       {
         name: "Security",
         path: "web-settings/security",
         element: SecuritySettings,
         icon: FingerprintPattern,
-        moduleKey: "DASHBOARD",
+        moduleKey: "WEB_SETTINGS",
       },
       {
         name: "Gallery",
         path: "web-settings/gallery",
         element: Gallery,
         icon: GalleryThumbnails,
-        moduleKey: "DASHBOARD",
+        moduleKey: "WEB_SETTINGS",
       },
       {
         name: "Testimonial",
-        path: 'web-settings/testimonials',
+        path: "web-settings/testimonials",
         element: Testimonial,
         icon: MessageCircleMore,
-        moduleKey: "DASHBOARD",
+        moduleKey: "WEB_SETTINGS",
       },
     ],
   },

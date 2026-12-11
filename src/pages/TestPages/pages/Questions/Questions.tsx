@@ -1,6 +1,7 @@
 import { Check, Download, FileSpreadsheet, LoaderCircle, Upload, X } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
+import { useAuth } from "../../../../context/AuthContext";
 import * as XLSX from "xlsx";
 import Button from "../../../../component/Buttons/Button";
 import {
@@ -10,6 +11,7 @@ import {
     type ExamResponse,
     type QuestionRow,
 } from "../../../../utils/examApi";
+import { hasPermission } from "../../../../utils/permissions";
 
 const ALLOWED_EXTENSIONS = ["xlsx", "xls", "csv"];
 const MAX_FILE_SIZE = 10 * 1024 * 1024;
@@ -38,6 +40,8 @@ const templateHeaders = [
 ];
 
 export default function Questions() {
+    const { permissions } = useAuth();
+    const canImport = hasPermission(permissions, "MOBILE_TEST", "IMPORT");
     const [exams, setExams] = useState<ExamResponse[]>([]);
     const [isImporting, setIsImporting] = useState<boolean>(false);
     const [selectedExamId, setSelectedExamId] = useState<number | null>(null);
@@ -158,6 +162,7 @@ export default function Questions() {
     ).length;
 
     const handleImport = async () => {
+        if (!canImport) return;
         if (!selectedExamId || !questions.length) return;
         setIsImporting(true);
         try {
@@ -233,7 +238,7 @@ export default function Questions() {
                                 setIsDragging(true);
                             }}
                             onDragLeave={() => setIsDragging(false)}
-                            onDrop={handleDrop}
+                            onDrop={canImport ? handleDrop : undefined}
                             className={`flex gap-4 min-h-83.75 flex-col items-center justify-center rounded-[20px] border-2 border-dashed px-6 py-10 transition
                                 ${isDragging ? "border-amber-400 bg-[#f9a825]/10" : "border-amber-400 bg-white/1.5"}`}
                         >
@@ -244,15 +249,19 @@ export default function Questions() {
                                 <h2 className="text-[18px] font-semibold">Drop your Excel or CSV file here</h2>
                                 <p className="mt-1 text-sm text-[#6b9386]">Supports .xlsx, .xls, .csv — max 10 MB</p>
                             </div>
-                            <Button buttonText="Upload" icon={FileSpreadsheet} onClick={handleBrowse} />
-                            <input
-                                type="file"
-                                hidden
-                                ref={fileRef}
-                                accept=".xlsx,.xls,.csv"
-                                className="hidden"
-                                onChange={handleFileChange}
-                            />
+                            {canImport && (
+                                <>
+                                    <Button buttonText="Upload" icon={FileSpreadsheet} onClick={handleBrowse} />
+                                    <input
+                                        type="file"
+                                        hidden
+                                        ref={fileRef}
+                                        accept=".xlsx,.xls,.csv"
+                                        className="hidden"
+                                        onChange={handleFileChange}
+                                    />
+                                </>
+                            )}
                         </div>
                     )}
 
@@ -268,14 +277,14 @@ export default function Questions() {
                                         </p>
                                     </div>
                                 </div>
-                                <button
+                                {canImport && <button
                                     type="button"
                                     disabled={isImporting}
                                     className="text-amber-400 transition hover:text-gray-900 disabled:opacity-40"
                                     onClick={handleRemove}
                                 >
                                     <X size={20} />
-                                </button>
+                                </button>}
                             </div>
 
                             {invalidCount > 0 && (

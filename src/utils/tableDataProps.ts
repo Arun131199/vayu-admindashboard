@@ -63,6 +63,8 @@ export interface universelButtonProps{
     label?:string;
     icon:LucideIcon;
     onClick:()=>void;
+    showTooltip?: boolean;
+    iconSize?: number;
 }
 
 export interface customButtonOption{

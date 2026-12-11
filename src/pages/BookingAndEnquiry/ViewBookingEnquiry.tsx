@@ -1,6 +1,6 @@
 import { useNavigate, useParams, useLocation } from "react-router-dom";
 import BreadCrump from "../../component/BreadCrump/BreadCrump";
-import { ArrowLeft, Mail, Phone, Calendar, User, MessageSquare, MapPin, Package, GraduationCap, IdCard, RefreshCw, UserCheck } from "lucide-react";
+import { ArrowLeft, Mail, Phone, Calendar, User, MessageSquare, MapPin, Package, GraduationCap, IdCard, RefreshCw, UserCheck, CreditCard } from "lucide-react";
 import { useEffect, useState } from "react";
 import { getOrderById, type OrderRow } from "../../service/orderApi";
 import { getServiceEnrollmentById, type ServiceEnrollmentRow } from "../../service/serviceEnrollmentApi";
@@ -194,6 +194,19 @@ export default function ViewBookingEnquiry() {
                     <Field icon={Calendar} label="Booking Date" value={s.bookingDate} />
                     <Field icon={Calendar} label="Slot Time" value={s.slotTime} />
                     <Field icon={MapPin} label="Address" value={s.address} />
+                    <Field
+                        icon={UserCheck}
+                        label="Assigned Pilot"
+                        value={s.assignedPilotName || (s.assignedPilotId ? `Pilot #${s.assignedPilotId}` : "Unassigned")}
+                    />
+                    <Field icon={Phone} label="Pilot Phone" value={s.assignedPilotPhone || "N/A"} />
+                    <Field
+                        icon={CreditCard}
+                        label="Payment Amount"
+                        value={s.amount == null ? "N/A" : `₹${s.amount.toLocaleString("en-IN")}`}
+                    />
+                    <Field icon={CreditCard} label="Payment Status" value={s.paymentStatus || "N/A"} />
+                    <Field icon={CreditCard} label="Payment Reference" value={s.paymentReference || "N/A"} />
                     {s.additionalNotes && (
                         <div className="md:col-span-2">
                             <label className="text-sm font-semibold text-gray-600 dark:text-gray-400">Message</label>

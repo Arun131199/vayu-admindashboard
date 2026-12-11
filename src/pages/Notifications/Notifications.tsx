@@ -18,6 +18,8 @@ import {
 } from "../../service/serviceEnrollmentApi";
 
 import { toast } from "sonner";
+import { useAuth } from "../../context/AuthContext";
+import { hasPermission } from "../../utils/permissions";
 
 type Notification = {
     id: string;
@@ -43,6 +45,8 @@ const getReadIds = () => {
 };
 
 export default function Notifications() {
+    const { permissions } = useAuth();
+    const canRead = hasPermission(permissions, "NOTIFICATION", "READ");
     const [items, setItems] = useState<
         Notification[]
     >([]);
@@ -237,14 +241,14 @@ export default function Notifications() {
                     </div>
 
                     <div className="flex gap-2">
-                        <button
+                        {canRead && <button
                             onClick={markAllRead}
                             disabled={!unread}
                             className="inline-flex items-center gap-2 rounded-xl border px-3 py-2 text-sm font-semibold disabled:opacity-40"
                         >
                             <CheckCheck size={16} />
                             Mark all read
-                        </button>
+                        </button>}
 
                         <button
                             onClick={() =>
@@ -306,9 +310,8 @@ export default function Notifications() {
                         visible.map((item) => (
                             <button
                                 key={item.id}
-                                onClick={() =>
-                                    markRead(item.id)
-                                }
+                                disabled={!canRead}
+                                onClick={canRead ? () => markRead(item.id) : undefined}
                                 className={`flex w-full items-start gap-4 p-5 text-left hover:bg-gray-50 dark:hover:bg-gray-800/50 ${!item.read
                                         ? "bg-yellow-50/50 dark:bg-yellow-950/10"
                                         : ""

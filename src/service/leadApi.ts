@@ -1,6 +1,6 @@
 import api from "./api";
 
-export type LeadType = "RPC" | "PRODUCT" | "SERVICE" | "COURSE" | "APPOINTMENT" | "REPLACEMENT";
+export type LeadType = "RPC" | "PRODUCT" | "SERVICE" | "COURSE" | "APPOINTMENT" | "REPLACEMENT"|"REPAIR"|"BUSINESS";
 
 export interface LeadAssignment {
   entityId: number;

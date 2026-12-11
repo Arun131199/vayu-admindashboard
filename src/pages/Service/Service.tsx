@@ -1,7 +1,7 @@
 import { useNavigate } from "react-router-dom";
 import BreadCrump from "../../component/BreadCrump/BreadCrump";
 import Button from "../../component/Buttons/Button";
-import { BookmarkCheck, Calculator, ChartBarStacked, Plus, Toolbox } from "lucide-react";
+import { BookmarkCheck, Calculator, ChartBarStacked, PackagePlus, Plus, Toolbox } from "lucide-react";
 import StatusCard from "../../component/Cards/StatusCard";
 import TableSkeleton from "../../component/Table/TableSkeleton";
 import type { ColumnDef, TableQuery } from "../../component/Table/tableTypes";
@@ -20,6 +20,7 @@ import {
     exportServices
 } from "../../service/serviceApi";
 import { useAuth } from "../../context/AuthContext";
+import ServicePackagesModal from "../../component/modals/ServicePackagesModal";
 
 type TableProps<T> = {
     mode?: "client" | "server";
@@ -32,6 +33,8 @@ type TableProps<T> = {
     onServerQueryChange?: (query: TableQuery) => void;
     showRowActions?: boolean;
     renderRowActions?: (row: T) => ReactElement;
+    includeDefaultRowActions?: boolean;
+    rowActionIconSize?: number;
     tableActionFeatures?: TableActionFeatures;
     onViewRow?: (row: T) => void;
     onEditRow?: (row: T) => void;
@@ -56,6 +59,7 @@ export default function Service() {
     const canDelete = permissions?.includes("SERVICE_DELETE");
 
     const [viewMode, setViewMode] = useState<"live" | "archived">("live");
+    const [packageModalService, setPackageModalService] = useState<ServiceRow | null>(null);
 
     const breadCrumpOptions = useMemo(() => [{ id: 1, label: "Services" }], []);
 
@@ -96,6 +100,32 @@ export default function Service() {
         { key: "serviceId", header: "Service ID", sortable: true, accessor: "serviceId", widthClassName: "w-32" },
         { key: "serviceName", header: "Name", sortable: true, accessor: "serviceName", widthClassName: "min-w-[180px]" },
         { key: "category", header: "Category", sortable: true, accessor: "category", widthClassName: "min-w-[140px]" },
+        {
+            key: "packages",
+            header: "Packages",
+            accessor: (row) => {
+                const count = row.packages?.length ?? 0;
+                return count > 0 ? `${count} pkg(s)` : "No packages";
+            },
+            widthClassName: "min-w-[140px]",
+            cell: (row) => {
+                const pkgs = row.packages ?? [];
+                if (pkgs.length === 0) {
+                    return <span className="text-xs text-gray-400">No packages</span>;
+                }
+                const minPrice = Math.min(...pkgs.map((p) => Number(p.price || 0)));
+                return (
+                    <div className="flex flex-col">
+                        <span className="text-xs font-semibold text-gray-900 dark:text-white">
+                            {pkgs.length} option(s)
+                        </span>
+                        <span className="text-xs text-yellow-700 dark:text-yellow-400">
+                            From ₹{minPrice.toLocaleString("en-IN")}
+                        </span>
+                    </div>
+                );
+            }
+        },
         {
             key: "active",
             header: "Status",
@@ -143,9 +173,10 @@ export default function Service() {
     const tableActionFeatures: TableActionFeatures = useMemo(() => ({
         ...defaultTableActionFeatures,
         showDateFilter: viewMode === "live",
-        showDelete: viewMode === "live",
+        showEdit: viewMode === "live" && Boolean(canUpdate),
+        showDelete: viewMode === "live" && Boolean(canDelete),
         showCustomButton: viewMode === "live",
-    }), [viewMode]);
+    }), [canDelete, canUpdate, viewMode]);
 
     const matchesQuery = useCallback((rowsToFilter: ServiceRow[], query: TableQuery) => {
         let next = [...rowsToFilter];
@@ -193,10 +224,8 @@ export default function Service() {
         } finally {
             setLoading(false);
         }
-        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [allRows, matchesQuery]);
 
-    // Live view actions
     const handleDelete = useCallback(async (row: ServiceRow) => {
         await deleteService(row.id);
         await loadRows("live");
@@ -219,7 +248,6 @@ export default function Service() {
         navigate(`edit-service/${row.id}`, { state: row });
     }, [navigate]);
 
-    // Archived view actions
     const handleRestore = useCallback(async (row: ServiceRow) => {
         if (!confirm(`Restore "${row.serviceName}" back to live services?`)) return;
         await restoreService(row.id);
@@ -253,12 +281,9 @@ export default function Service() {
 
     const handleRefresh = async () => {
         setLoading(true);
-
         try {
             const data = await getAllServices();
-
             setAllRows(data);
-
             await new Promise((resolve) => setTimeout(resolve, 1000));
         } catch (err) {
             console.error(err);
@@ -272,7 +297,8 @@ export default function Service() {
         setHasLoadedOnce(false);
         loadRows(viewMode);
         if (viewMode === "live") loadStats();
-    }, [viewMode]);
+    }, [viewMode, loadRows, loadStats]);
+
     return (
         <main className="flex flex-col space-y-4">
             <section className="flex items-center justify-between">
@@ -282,25 +308,35 @@ export default function Service() {
                     title={viewMode === "live" ? "Service Management" : "Archived Services"}
                     subtitles={
                         viewMode === "live"
-                            ? "Manage your drone services and offerings"
+                            ? "Manage your drone services, packages, and offerings"
                             : "Services hidden from customers — restore or delete permanently"
                     }
                 />
-                {viewMode === "live" && canWrite && (
-                    <Button
-                        buttonText="Add New Service"
-                        icon={Plus}
-                        varient="primary"
-                        onClick={() => navigate("add-service")}
-                    />
-                )}
-                {viewMode === "archived" && (
-                    <Button
-                        buttonText="Back to Services"
-                        varient="secondary"
-                        onClick={() => setViewMode("live")}
-                    />
-                )}
+                <div className="flex items-center gap-2">
+                    {viewMode === "live" && (
+                        <Button
+                            buttonText="Categories"
+                            icon={ChartBarStacked}
+                            varient="secondary"
+                            onClick={() => navigate("categories")}
+                        />
+                    )}
+                    {viewMode === "live" && canWrite && (
+                        <Button
+                            buttonText="Add New Service"
+                            icon={Plus}
+                            varient="primary"
+                            onClick={() => navigate("add-service")}
+                        />
+                    )}
+                    {viewMode === "archived" && (
+                        <Button
+                            buttonText="Back to Services"
+                            varient="secondary"
+                            onClick={() => setViewMode("live")}
+                        />
+                    )}
+                </div>
             </section>
 
             {error && <p className="text-red-500">{error}</p>}
@@ -333,6 +369,15 @@ export default function Service() {
                             onImportFile={handleImportFile}
                             onExportFile={handleExportFile}
                             onRefresh={handleRefresh}
+                            includeDefaultRowActions
+                            rowActionIconSize={14}
+                            renderRowActions={(row) => (
+                                <Button
+                                    icon={PackagePlus}
+                                    varient="secondary"
+                                    onClick={() => setPackageModalService(row)}
+                                />
+                            )}
                         />
                     ) : (
                         <ServiceTable<ServiceRow>
@@ -360,6 +405,13 @@ export default function Service() {
                     )}
                 </Suspense>
             </section>
+
+            <ServicePackagesModal
+                service={packageModalService}
+                open={Boolean(packageModalService)}
+                onClose={() => setPackageModalService(null)}
+                onUpdated={() => loadRows("live")}
+            />
         </main>
     );
 }

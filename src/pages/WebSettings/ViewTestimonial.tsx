@@ -4,8 +4,13 @@ import { ArrowLeft, PencilIcon, Star, Trash2 } from "lucide-react";
 import Button from "../../component/Buttons/Button";
 import { useState } from "react";
 import ConfirmationPopup from "../../component/Popup/ConfirmationPopup";
+import { useAuth } from "../../context/AuthContext";
+import { hasPermission } from "../../utils/permissions";
 
 export default function ViewTestimonial() {
+    const { permissions } = useAuth();
+    const canUpdate = hasPermission(permissions, "WEB_SETTINGS", "UPDATE");
+    const canDelete = hasPermission(permissions, "WEB_SETTINGS", "DELETE");
     const navigate = useNavigate();
     const breadcrumpOptions = [
         {
@@ -41,16 +46,16 @@ export default function ViewTestimonial() {
                 <div className="flex items-center justify-between border-b border-gray-200 dark:border-gray-800 pb-4">
                     <p className="font-semibold text-md dark:text-white ">View Testimonial</p>
                     <div className="flex items-center gap-4">
-                        <Button
+                        {canUpdate && <Button
                             buttonText="Edit"
                             icon={PencilIcon}
                             onClick={() => navigate(`../testimonials/edit_testimonial/${data?.id}`, { state: data })}
-                        />
-                        <Button
+                        />}
+                        {canDelete && <Button
                             buttonText="Delete"
                             icon={Trash2}
                             onClick={() => setConfirmation(true)}
-                        />
+                        />}
                     </div>
                 </div>
                 <div className="space-y-4">

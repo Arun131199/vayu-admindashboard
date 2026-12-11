@@ -4,12 +4,16 @@ import type { Chooseus, ContactForm, FormInputs, heroSectionInterface, WhoWeAreS
 import { CheckCircle, Clock, Phone, Plus, Trash2 } from "lucide-react";
 import Button from "../../component/Buttons/Button";
 import { toast } from "sonner";
+import { useAuth } from "../../context/AuthContext";
+import { hasPermission } from "../../utils/permissions";
 
 type ScrollingText = {
     text: string[];
 }
 
 export default function HomePage() {
+    const { permissions } = useAuth();
+    const canUpdate = hasPermission(permissions, "WEB_SETTINGS", "UPDATE");
     const [getHeroData, setHeroData] = useState<heroSectionInterface>({
         heading: "",
         morqueText: [""],
@@ -219,6 +223,7 @@ export default function HomePage() {
 
     return (
         <main className="space-y-4">
+            <fieldset disabled={!canUpdate} className="contents">
             {/* hero section */}
             <section className="space-y-4">
                 <section>
@@ -699,6 +704,7 @@ export default function HomePage() {
                     </div>
                 </section>
             </section>
+            </fieldset>
         </main>
     )
 }

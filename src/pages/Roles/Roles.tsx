@@ -8,8 +8,14 @@ import type { ColumnDef } from "../../component/Table/tableTypes";
 import { defaultTableActionFeatures, type TableActionFeatures } from "../../utils/tableDataProps";
 import { getAllRoles, deleteRole, type RoleRow } from "../../service/roleApi";
 import { toast } from "sonner";
+import { useAuth } from "../../context/AuthContext";
+import { hasPermission } from "../../utils/permissions";
 
 export default function Roles() {
+    const { permissions } = useAuth();
+    const canWrite = hasPermission(permissions, "ROLE", "WRITE");
+    const canUpdate = hasPermission(permissions, "ROLE", "UPDATE");
+    const canDelete = hasPermission(permissions, "ROLE", "DELETE");
     const navigate = useNavigate();
     const [roles, setRoles] = useState<RoleRow[]>([]);
     const [loading, setLoading] = useState(true);
@@ -125,7 +131,7 @@ export default function Roles() {
         <main className="space-y-4">
             <section className="flex items-center justify-between">
                 <BreadCrump title="Roles" subtitles="Manage reusable permission roles" />
-                <Button buttonText="Add New Role" icon={Plus} onClick={() => navigate("add_role")} />
+                {canWrite && <Button buttonText="Add New Role" icon={Plus} onClick={() => navigate("add_role")} />}
             </section>
 
             <section>
@@ -138,8 +144,8 @@ export default function Roles() {
                     tableActionFeatures={tableActionFeatures}
                     showRowActions={true}
                     onRefresh={loadRoles}
-                    onViewRow={(row) => navigate(`edit_role/${row.id}`, { state: row })}
-                    onEditRow={(row) => navigate(`edit_role/${row.id}`, { state: row })}
+                    onViewRow={canUpdate ? (row) => navigate(`edit_role/${row.id}`, { state: row }) : undefined}
+                    onEditRow={canUpdate ? (row) => navigate(`edit_role/${row.id}`, { state: row }) : undefined}
                     renderRowActions={(row) => (
                         <div className="flex items-center justify-end gap-2">
                             <button
@@ -151,14 +157,14 @@ export default function Roles() {
                                 <Pencil size={14} />
                             </button>
 
-                            <button
+                            {canDelete && <button
                                 type="button"
                                 onClick={() => handleDelete(row.id)}
                                 className="rounded-md border border-red-200 bg-red-50 p-2 text-red-600 transition hover:bg-red-100"
                                 title="Delete role"
                             >
                                 <Trash2 size={14} />
-                            </button>
+                            </button>}
                         </div>
                     )}
                 />

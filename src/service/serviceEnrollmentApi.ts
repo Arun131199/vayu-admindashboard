@@ -6,7 +6,17 @@ export interface ServiceEnrollmentRow {
   id: number;
   serviceEnrollmentId: string;
   fullName: string;
+  serviceId?: number;
   serviceName: string;
+  packageId?: number;
+  packageName?: string;
+  amount?: number;
+  paymentStatus?: string;
+  paymentReference?: string;
+  assignedPilotId?: number;
+  assignedPilotName?: string;
+  assignedPilotPhone?: string;
+  startJobOtp?: string;
   email: string;
   mobileNumber: string;
   bookingDate: string;

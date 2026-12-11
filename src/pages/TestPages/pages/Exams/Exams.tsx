@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import AllInputFields from "../../../../component/AllInputFields/AllInputFields";
 import Button from "../../../../component/Buttons/Button";
+import { useAuth } from "../../../../context/AuthContext";
 import Table from "../../../../component/Table/Table";
 import type { ColumnDef } from "../../../../component/Table/tableTypes";
 import type { ExamInterface } from "../../../../utils/examsInterface";
@@ -13,6 +14,7 @@ import {
     type ExamResponse,
     type ExamStatus,
 } from "../../../../utils/examApi";
+import { hasPermission } from "../../../../utils/permissions";
 
 const DEFAULT_PRICE = 100;
 
@@ -24,6 +26,9 @@ const emptyExam: ExamInterface = {
 };
 
 export default function Exams() {
+    const { permissions } = useAuth();
+    const canWrite = hasPermission(permissions, "MOBILE_TEST", "WRITE");
+    const canUpdate = hasPermission(permissions, "MOBILE_TEST", "UPDATE");
     const [exams, setExams] = useState<ExamInterface>(emptyExam);
     const [price, setPrice] = useState<number>(DEFAULT_PRICE);
     const [examList, setExamList] = useState<ExamResponse[]>([]);
@@ -121,7 +126,7 @@ export default function Exams() {
                 accessor: "id",
                 cell: (row) => (
                     <div className="flex gap-2">
-                        {row.status !== "LIVE" && (
+                        {canUpdate && row.status !== "LIVE" && (
                             <button
                                 type="button"
                                 className="rounded-md bg-green-600 px-3 py-1 text-xs font-semibold text-white hover:bg-green-700"
@@ -130,7 +135,7 @@ export default function Exams() {
                                 Go Live
                             </button>
                         )}
-                        {row.status === "LIVE" && (
+                        {canUpdate && row.status === "LIVE" && (
                             <button
                                 type="button"
                                 className="rounded-md bg-red-600 px-3 py-1 text-xs font-semibold text-white hover:bg-red-700"
@@ -143,12 +148,12 @@ export default function Exams() {
                 ),
             },
         ],
-        [handleStatusChange]
+        [canUpdate, handleStatusChange]
     );
 
     return (
         <main className="flex flex-col gap-4">
-            <section className="bg-gray-100 p-4 rounded-md shadow-xl border border-gray-200 flex flex-col gap-5">
+            {canWrite && <section className="bg-gray-100 p-4 rounded-md shadow-xl border border-gray-200 flex flex-col gap-5">
                 <h1 className="text-lg font-semibold">Create Exam</h1>
                 <form onSubmit={handleSubmit} className="flex flex-col items-start gap-4">
                     <AllInputFields
@@ -198,7 +203,7 @@ export default function Exams() {
                     />
                     <Button buttonText={isSubmitting ? "Saving..." : "Submit"} type="submit" />
                 </form>
-            </section>
+            </section>}
             <section>
                 <Table<ExamResponse>
                     mode="server"

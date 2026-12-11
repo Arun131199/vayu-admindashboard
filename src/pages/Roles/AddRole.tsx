@@ -4,7 +4,44 @@ import { useNavigate, useParams, useLocation } from "react-router-dom";
 import BreadCrump from "../../component/BreadCrump/BreadCrump";
 import AllInputFields from "../../component/AllInputFields/AllInputFields";
 import { createRole, updateRole, type RoleRow } from "../../service/roleApi";
-import { moduleConfig, allActionLabels, buildPermissionsFromFlat, permissionsToFlat, type UserPermission, type ModuleAction } from "../../utils/moduleConfig";
+import {
+    moduleConfig,
+    allActionLabels,
+    buildPermissionsFromFlat,
+    permissionsToFlat,
+    type UserPermission,
+    type ModuleAction,
+} from "../../utils/moduleConfig";
+
+const VALID_ROLE_MODULES = new Set([
+    "PRODUCT",
+    "ORDER",
+    "SERVICE",
+    "SERVICE_ENROLLMENT",
+    "COURSE",
+    "COURSE_ENROLLMENT",
+    "RPC",
+    "PROJECT",
+    "USER",
+    "COMPANY_USER",
+    "ROLE",
+    "STUDENT",
+    "DASHBOARD",
+    "JOB",
+    "REPAIR",
+    "BUSINESS_ENQUIRY",
+    "NOTIFICATION",
+    "MOBILE_TEST",
+    "TASK",
+    "ASSIGNED_TASK",
+    "COUPONS",
+]);
+
+const sanitizeRolePermissions = (permissions: UserPermission[]): string[] =>
+    permissionsToFlat(permissions).filter((perm) => {
+        const prefix = perm.split("_").slice(0, -1).join("_");
+        return VALID_ROLE_MODULES.has(prefix);
+    });
 
 export default function AddRole() {
     const navigate = useNavigate();
@@ -14,33 +51,42 @@ export default function AddRole() {
     const existingRole = location.state as RoleRow | undefined;
 
     const [roleName, setRoleName] = useState(existingRole?.name ?? "");
-    const [permissions, setPermissions] = useState<UserPermission[]>(buildPermissionsFromFlat(existingRole?.permissions ?? []));
+    const [permissions, setPermissions] = useState<UserPermission[]>(
+        buildPermissionsFromFlat(existingRole?.permissions ?? [])
+    );
 
     useEffect(() => {
-        if (isEdit && !existingRole) {
-            // If navigated directly without state, could fetch by id here if a getRoleById API exists.
+        if (existingRole) {
+            setRoleName(existingRole.name ?? "");
+            setPermissions(buildPermissionsFromFlat(existingRole.permissions ?? []));
         }
-    }, []);
+    }, [existingRole]);
 
     const handlePermissionChange = (module: string, action: ModuleAction, checked: boolean) => {
         setPermissions((prev) =>
-            prev.map((p) => (p.module === module ? { ...p, actions: { ...p.actions, [action]: checked } } : p))
+            prev.map((p) =>
+                p.module === module ? { ...p, actions: { ...p.actions, [action]: checked } } : p
+            )
         );
     };
 
     const handleAllPermissionChange = (module: string, checked: boolean) => {
+        const config = moduleConfig.find((m) => m.key === module);
         setPermissions((prev) =>
             prev.map((p) => {
                 if (p.module !== module) return p;
                 const newActions = { ...p.actions };
-                Object.keys(newActions).forEach((k) => { newActions[k as ModuleAction] = checked; });
+                const allowedActions = config?.actions ?? (Object.keys(newActions) as ModuleAction[]);
+                allowedActions.forEach((action) => {
+                    newActions[action] = checked;
+                });
                 return { ...p, actions: newActions };
             })
         );
     };
 
     const isEveryPermissionSelected = (permission: UserPermission, moduleActions: ModuleAction[]) =>
-        moduleActions.every((a) => permission.actions[a]);
+        moduleActions.length > 0 && moduleActions.every((a) => permission.actions[a]);
 
     const handleSubmit = async () => {
         if (!roleName.trim()) {
@@ -48,12 +94,12 @@ export default function AddRole() {
             return;
         }
 
-        const flatPermissions = permissionsToFlat(permissions);
+        const flatPermissions = sanitizeRolePermissions(permissions);
 
         try {
             const res = isEdit
-                ? await updateRole(Number(id), { name: roleName, permissions: flatPermissions })
-                : await createRole(roleName, flatPermissions);
+                ? await updateRole(Number(id), { name: roleName.trim(), permissions: flatPermissions })
+                : await createRole(roleName.trim(), flatPermissions);
 
             if (res?.success) {
                 navigate(-1);
@@ -94,28 +140,46 @@ export default function AddRole() {
                     <table className="w-full min-w-[900px] border-collapse bg-white dark:bg-gray-900">
                         <thead className="bg-gray-50 dark:bg-gray-800">
                             <tr>
-                                <th className="border-b border-gray-200 px-5 py-4 text-left text-sm font-medium uppercase text-gray-600 dark:border-gray-700 dark:text-gray-300">Module</th>
+                                <th className="border-b border-gray-200 px-5 py-4 text-left text-sm font-medium uppercase text-gray-600 dark:border-gray-700 dark:text-gray-300">
+                                    Module
+                                </th>
                                 {allActionLabels.map((column) => (
-                                    <th key={column.key} className="border-b border-gray-200 px-5 py-4 text-center text-sm font-medium uppercase text-gray-600 dark:border-gray-700 dark:text-gray-300">
+                                    <th
+                                        key={column.key}
+                                        className="border-b border-gray-200 px-5 py-4 text-center text-sm font-medium uppercase text-gray-600 dark:border-gray-700 dark:text-gray-300"
+                                    >
                                         {column.label}
                                     </th>
                                 ))}
-                                <th className="border-b border-gray-200 px-5 py-4 text-center text-sm font-medium uppercase text-gray-600 dark:border-gray-700 dark:text-gray-300">All</th>
+                                <th className="border-b border-gray-200 px-5 py-4 text-center text-sm font-medium uppercase text-gray-600 dark:border-gray-700 dark:text-gray-300">
+                                    All
+                                </th>
                             </tr>
                         </thead>
                         <tbody>
                             {permissions.map((permission) => {
                                 const config = moduleConfig.find((m) => m.key === permission.module)!;
                                 return (
-                                    <tr key={permission.module} className="border-b border-gray-200 last:border-b-0 dark:border-gray-800">
-                                        <td className="px-5 py-4 text-sm font-semibold text-gray-950 dark:text-white">{permission.label}</td>
+                                    <tr
+                                        key={permission.module}
+                                        className="border-b border-gray-200 last:border-b-0 dark:border-gray-800"
+                                    >
+                                        <td className="px-5 py-4 text-sm font-semibold text-gray-950 dark:text-white">
+                                            {permission.label}
+                                        </td>
                                         {allActionLabels.map((column) => (
                                             <td key={column.key} className="px-5 py-4 text-center">
                                                 {config.actions.includes(column.key) ? (
                                                     <input
                                                         type="checkbox"
                                                         checked={permission.actions[column.key]}
-                                                        onChange={(e) => handlePermissionChange(permission.module, column.key, e.target.checked)}
+                                                        onChange={(e) =>
+                                                            handlePermissionChange(
+                                                                permission.module,
+                                                                column.key,
+                                                                e.target.checked
+                                                            )
+                                                        }
                                                         className="h-5 w-5 cursor-pointer rounded border-gray-400 accent-yellow-400"
                                                     />
                                                 ) : (
@@ -127,7 +191,9 @@ export default function AddRole() {
                                             <input
                                                 type="checkbox"
                                                 checked={isEveryPermissionSelected(permission, config.actions)}
-                                                onChange={(e) => handleAllPermissionChange(permission.module, e.target.checked)}
+                                                onChange={(e) =>
+                                                    handleAllPermissionChange(permission.module, e.target.checked)
+                                                }
                                                 className="h-5 w-5 cursor-pointer rounded border-gray-400 accent-yellow-400"
                                             />
                                         </td>
@@ -138,10 +204,18 @@ export default function AddRole() {
                     </table>
                 </div>
                 <div className="flex justify-end gap-4 pt-2">
-                    <button type="button" onClick={() => navigate(-1)} className="rounded-lg border border-gray-300 px-8 py-1.5 font-semibold text-gray-700 dark:border-gray-700 dark:text-white">
+                    <button
+                        type="button"
+                        onClick={() => navigate(-1)}
+                        className="rounded-lg border border-gray-300 px-8 py-1.5 font-semibold text-gray-700 dark:border-gray-700 dark:text-white"
+                    >
                         Cancel
                     </button>
-                    <button type="button" onClick={handleSubmit} className="rounded-lg bg-yellow-600 px-8 py-1.5 font-semibold text-white hover:bg-yellow-700">
+                    <button
+                        type="button"
+                        onClick={handleSubmit}
+                        className="rounded-lg bg-yellow-600 px-8 py-1.5 font-semibold text-white hover:bg-yellow-700"
+                    >
                         {isEdit ? "Update Role" : "Create Role"}
                     </button>
                 </div>
