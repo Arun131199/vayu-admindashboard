@@ -165,6 +165,11 @@ export default function AddProduct() {
                                 { label: "Batteries", value: "BATTERIES" },
                                 { label: "Cameras", value: "CAMERAS" },
                                 { label: "Controllers", value: "CONTROLLERS" },
+                                { label: "Flight Controll Board", value: "FLIGHT_CONTROL_BOARD" },
+                                { label: "Motor", value: "MOTOR" },
+                                { label: "Esc", value: "ESC" },
+                                { label: "Frames", value: "FRAMES" },
+                                { label: "Gps", value: "GPS" },
                                 { label: "Other", value: "OTHER" }
                             ]}
                         />
