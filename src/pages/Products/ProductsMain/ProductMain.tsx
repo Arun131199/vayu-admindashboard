@@ -1,4 +1,4 @@
-import { Plus, Search, ShoppingCart, Calculator, Package, AlertTriangle, TrendingDown } from "lucide-react";
+import { Plus, Search, ShoppingCart, Calculator, Package, AlertTriangle, TrendingDown, Tags } from "lucide-react";
 import Button from "../../../component/Buttons/Button";
 import ProductCard from "../../../component/Cards/ProductCard";
 import { useNavigate } from "react-router-dom";
@@ -18,6 +18,7 @@ import {
 } from "../../../service/productApi";
 import { useAuth } from "../../../context/AuthContext";
 import OdooStockTable from "../../../component/Table/OdooStockTable";
+import { getProductCategories } from "../../../service/productCategoryApi";
 
 export default function ProductsMain() {
     const navigate = useNavigate();
@@ -32,6 +33,21 @@ export default function ProductsMain() {
     const [openSuccess, setOpenSuccess] = useState(false);
     const [targetProduct, setTargetProduct] = useState<ProductRow | null>(null);
     const [getSearchTerm, setSearchTerm] = useState("");
+    const [categoryNames, setCategoryNames] = useState<Record<string, string>>({});
+
+    // Product card la "AGRI_DRONES" badhila "Agri Drones" kaatta
+    const loadCategoryNames = useCallback(async () => {
+        try {
+            const list = await getProductCategories(true);
+            setCategoryNames(Object.fromEntries(list.map((c) => [c.code, c.name])));
+        } catch {
+            setCategoryNames({});
+        }
+    }, []);
+
+    useEffect(() => {
+        loadCategoryNames();
+    }, [loadCategoryNames]);
 
     const [odooProducts, setOdooProducts] = useState<OdooProductStock[]>([]);
     const [odooStockLoading, setOdooStockLoading] = useState(false);
@@ -108,7 +124,7 @@ export default function ProductsMain() {
 
     const filteredProducts = products.filter((p) =>
         p.productName.toLowerCase().includes(getSearchTerm.toLowerCase()) ||
-        p.category.toLowerCase().includes(getSearchTerm.toLowerCase())
+        (categoryNames[p.category] ?? p.category ?? "").toLowerCase().includes(getSearchTerm.toLowerCase())
     );
 
     const handleDeleteConfirm = async () => {
@@ -166,6 +182,14 @@ export default function ProductsMain() {
                             onClick={() => setDataMode("live")}
                         />
                     )}
+                    {dataMode === "live" && (canWrite || canUpdate) && (
+                        <Button
+                            buttonText="Categories"
+                            icon={Tags}
+                            varient="secondary"
+                            onClick={() => navigate("categories")}
+                        />
+                    )}
                     {dataMode === "live" && canWrite && (
                         <Button
                             buttonText="Add New Product"
@@ -219,7 +243,7 @@ export default function ProductsMain() {
 
                             return {
                                 id: p.id,
-                                type: p.category,
+                                type: categoryNames[p.category] ?? p.category,
                                 modelName: odooProduct?.name ?? p.productName,
                                 price: `₹${p.price.toLocaleString("en-IN")}`,
                                 stock: currentStock,

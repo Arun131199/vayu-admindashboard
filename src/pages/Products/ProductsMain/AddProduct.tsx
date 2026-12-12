@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import Button from "../../../component/Buttons/Button";
 import ConfirmationPopup from "../../../component/Popup/ConfirmationPopup";
 import { createProduct, updateProduct, markNewArrival, removeNewArrival, type ProductRow } from "../../../service/productApi";
+import { getProductCategories, type ProductCategory } from "../../../service/productCategoryApi";
 
 export default function AddProduct() {
     const navigate = useNavigate();
@@ -38,6 +39,18 @@ export default function AddProduct() {
     const [submitting, setSubmitting] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const [openConfirmation, setOpenConfirmation] = useState(false);
+    const [categories, setCategories] = useState<ProductCategory[]>([]);
+
+    // Categories page la create panna categories (hidden thavira; edit la ippo irukura category um kaatum)
+    useEffect(() => {
+        getProductCategories(true)
+            .then(setCategories)
+            .catch(() => setCategories([]));
+    }, []);
+
+    const categoryOptions = categories
+        .filter((c) => c.active || c.code === product?.category)
+        .map((c) => ({ label: c.active ? c.name : `${c.name} (hidden)`, value: c.code }));
 
     useEffect(() => {
         if (!isEdit || !product) return;
@@ -72,6 +85,10 @@ export default function AddProduct() {
     };
 
     const handleSubmit = async () => {
+        if (!formData.category) {
+            setError("Select a category. Create one from Products → Categories if the list is empty.");
+            return;
+        }
         setSubmitting(true);
         setError(null);
 
@@ -147,32 +164,28 @@ export default function AddProduct() {
                             icon={CaseSensitive}
                             value={formData.product_name}
                         />
-                        <AllInputFields
-                            label="Category"
-                            labelFor="category"
-                            name="category"
-                            placeholder="Select the category"
-                            type="text"
-                            required={true}
-                            onChange={(e) => setFormData({ ...formData, category: e.target.value })}
-                            icon={ChartBarStacked}
-                            value={formData.category}
-                            isDropDown={true}
-                            options={[
-                                { label: "Drone", value: "DRONE" },
-                                { label: "Spare Parts", value: "SPARE_PARTS" },
-                                { label: "Accessories", value: "ACCESSORIES" },
-                                { label: "Batteries", value: "BATTERIES" },
-                                { label: "Cameras", value: "CAMERAS" },
-                                { label: "Controllers", value: "CONTROLLERS" },
-                                { label: "Flight Controll Board", value: "FLIGHT_CONTROL_BOARD" },
-                                { label: "Motor", value: "MOTOR" },
-                                { label: "Esc", value: "ESC" },
-                                { label: "Frames", value: "FRAMES" },
-                                { label: "Gps", value: "GPS" },
-                                { label: "Other", value: "OTHER" }
-                            ]}
-                        />
+                        <div>
+                            <AllInputFields
+                                label="Category"
+                                labelFor="category"
+                                name="category"
+                                placeholder="Select the category"
+                                type="text"
+                                required={true}
+                                onChange={(e) => setFormData({ ...formData, category: e.target.value })}
+                                icon={ChartBarStacked}
+                                value={formData.category}
+                                isDropDown={true}
+                                options={categoryOptions}
+                            />
+                            <button
+                                type="button"
+                                onClick={() => navigate("/products/categories")}
+                                className="mt-1 text-xs font-semibold text-yellow-600 hover:underline"
+                            >
+                                + Manage categories
+                            </button>
+                        </div>
                         <AllInputFields
                             label="Brand"
                             labelFor="brand"
