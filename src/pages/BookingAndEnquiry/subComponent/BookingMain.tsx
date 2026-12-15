@@ -1,3 +1,4 @@
+import { reportLoadError, errorText } from "../../../utils/friendlyError";
 import {
     Calculator,
     CalendarRange,
@@ -7,7 +8,6 @@ import {
     type LucideIcon,
     Calendar,
     RefreshCw,
-    FileText,
     Store,
     Wrench,
 } from "lucide-react";
@@ -20,7 +20,7 @@ import { defaultTableActionFeatures, type TableActionFeatures } from "../../../u
 import { getAllOrders, type OrderRow } from "../../../service/orderApi";
 import { getAllServiceEnrollments, type ServiceEnrollmentRow } from "../../../service/serviceEnrollmentApi";
 import { getAllCourseEnrollments, type CourseEnrollmentRow } from "../../../service/courseEnrollmentApi";
-import { exportRpcEnquiries, getAllRpcEnquiries, importRpcEnquiries, type RpcEnquiryRow } from "../../../service/rpcApi";
+import { exportRpcEnquiries, getAllRpcEnquiries, hasPublicDocument, importRpcEnquiries, makeRpcDocumentsPrivate, rpcDocuments, type RpcEnquiryRow } from "../../../service/rpcApi";
 import { getAllAppointments, type AppointmentRow } from "./../../../service/appointmentApi";
 import { getAllReplacements, type OrderReplacementRow } from "../../../service/replacementApi";
 import { getAllLeadAssignments, type LeadAssignment, type LeadType } from "../../../service/leadApi";
@@ -30,10 +30,13 @@ import { getMyLeadIds } from "../../../service/leadApi";
 import CourseEnrollmentManagement from "../../../component/CourseEnrollmentManagement";
 import { exportOrders, importOrders } from "../../../service/orderApi";
 import { exportServiceEnrollments, importServiceEnrollments, } from "../../../service/serviceEnrollmentApi";
-import { exportCourseEnrollments, importCourseEnrollments } from "../../../service/courseEnrollmentApi";
+import { exportCourseEnrollments } from "../../../service/courseEnrollmentApi";
+import { exportAppointments } from "../../../service/appointmentApi";
 import { archiveRecords, getArchivedIds, restoreRecord, type ArchiveLeadType } from "../../../service/archiveApi";
 import { getArchivedCourseEnrollments, restoreCourseEnrollment } from "../../../service/courseEnrollmentApi";
 import { toast } from "sonner";
+import DocumentLinks from "../../../component/DocumentLinks";
+import ConfirmationPopup from "../../../component/Popup/ConfirmationPopup";
 import AdminBusinessEnquiries from "../../Jobs/AdminBusinessEnquiries";
 import AdminRepairRequests from "../../Jobs/AdminRepairRequests";
 
@@ -129,6 +132,21 @@ export default function BookingMain() {
     const { role } = useAuth();
     const canViewAllLeads = ["ADMIN", "SUPER_ADMIN"].includes((role ?? "").toUpperCase());
 
+    const handleMakePrivate = async () => {
+        setMakingPrivate(true);
+        try {
+            const { changed, failed } = await makeRpcDocumentsPrivate();
+            if (failed > 0) toast.error(`${changed} documents are private now. ${failed} could not be changed, please try again`);
+            else toast.success(`${changed} documents are private now`);
+        } catch (err) {
+            toast.error(errorText(err, "The documents could not be made private. Please try again"));
+        } finally {
+            setMakingPrivate(false);
+            setPrivacyPopup(false);
+            await loadRpcEnquiries();
+        }
+    };
+
     const loadAssignments = useCallback(async (tab: TabKey) => {
         const leadType = tabToLeadType[tab];
         if (!leadType) {
@@ -141,7 +159,7 @@ export default function BookingMain() {
             data.forEach((a) => { map[a.entityId] = a; });
             setAssignments(map);
         } catch (err) {
-            console.error("Failed to load assignments", err);
+            reportLoadError(err, "Assignments could not be loaded. Please refresh and try again");
         }
     }, []);
 
@@ -158,7 +176,7 @@ export default function BookingMain() {
             }
         } catch (err) {
             console.error(err);
-            setError("Failed to load product bookings");
+            setError(errorText(err, "Failed to load product bookings"));
         } finally {
             setLoading(false);
         }
@@ -178,7 +196,7 @@ export default function BookingMain() {
             }
         } catch (err) {
             console.error(err);
-            setError("Failed to load service bookings");
+            setError(errorText(err, "Failed to load service bookings"));
         } finally {
             setLoading(false);
         }
@@ -197,11 +215,14 @@ export default function BookingMain() {
             }
         } catch (err) {
             console.error(err);
-            setError("Failed to load course enrollments");
+            setError(errorText(err, "Failed to load course enrollments"));
         } finally {
             setLoading(false);
         }
     }, [canViewAllLeads]);
+
+    const [privacyPopup, setPrivacyPopup] = useState(false);
+    const [makingPrivate, setMakingPrivate] = useState(false);
 
     const loadRpcEnquiries = useCallback(async () => {
         setLoading(true);
@@ -211,7 +232,7 @@ export default function BookingMain() {
             setRpcEnquiries(data);
         } catch (err) {
             console.error(err);
-            setError("Failed to load RPC enquiries");
+            setError(errorText(err, "Failed to load RPC enquiries"));
         } finally {
             setLoading(false);
         }
@@ -228,7 +249,7 @@ export default function BookingMain() {
                 setAppointments(all.filter((a) => myIds.includes(a.id)));
             }
         } catch (err) {
-            console.error("Failed to load appointments", err);
+            reportLoadError(err, "Appointments could not be loaded. Please refresh and try again");
         } finally {
             setLoading(false);
         }
@@ -245,7 +266,7 @@ export default function BookingMain() {
                 setReplacements(all.filter((r) => myIds.includes(r.id)));
             }
         } catch (err) {
-            console.error("Failed to load replacements", err);
+            reportLoadError(err, "Replacements could not be loaded. Please refresh and try again");
         } finally {
             setLoading(false);
         }
@@ -258,7 +279,7 @@ export default function BookingMain() {
             const ids = await getArchivedIds(archiveType);
             setArchivedIds(new Set(ids));
         } catch (err) {
-            console.error("Failed to load archived ids", err);
+            reportLoadError(err, "Archived records could not be loaded. Please refresh and try again");
         }
     }, []);
 
@@ -713,20 +734,7 @@ export default function BookingMain() {
                 ].filter(Boolean).length,
             widthClassName: "w-36",
             cell: (row) => {
-                const documents = [
-                    {
-                        label: "10th Marksheet",
-                        url: row.tenthMarksheetUrl ?? undefined,
-                    },
-                    {
-                        label: "Aadhaar",
-                        url: row.aadhaarCardUrl ?? undefined,
-                    },
-                    {
-                        label: "Passport",
-                        url: row.passportUrl ?? undefined,
-                    },
-                ].filter((doc): doc is { label: string; url: string } => Boolean(doc.url));
+                const documents = rpcDocuments(row);
 
                 return (
                     <div className="flex flex-col gap-1">
@@ -734,23 +742,7 @@ export default function BookingMain() {
                             {documents.length}/3 Uploaded
                         </span>
 
-                        <div className="flex gap-1 flex-wrap">
-                            {documents.map((doc) => (
-                                <a
-                                    key={doc.label}
-                                    href={doc.url}
-                                    target="_blank"
-                                    rel="noreferrer"
-                                    title={doc.label}
-                                    className="inline-flex items-center gap-1 rounded-md bg-blue-100 px-2 py-1 text-xs font-medium text-blue-700 hover:bg-blue-200"
-                                >
-                                    <FileText size={13} />
-                                    {doc.label === "10th Marksheet"
-                                        ? "10th"
-                                        : doc.label}
-                                </a>
-                            ))}
-                        </div>
+                        <DocumentLinks documents={documents} />
                     </div>
                 );
             },
@@ -935,7 +927,7 @@ export default function BookingMain() {
 
             setArchivedRows(all.filter((row) => ids.includes(row.id)));
         } catch (err) {
-            toast.error("Failed to load archived records");
+            toast.error(errorText(err, "Failed to load archived records"));
         } finally {
             setArchivedLoading(false);
         }
@@ -950,6 +942,7 @@ export default function BookingMain() {
         try {
             if (activeTab === "courses") {
                 await restoreCourseEnrollment(row.id);
+                await loadArchivedIds(activeTab);
                 await loadCourseEnrollments();
             } else {
                 const archiveType = tabToArchiveType[activeTab];
@@ -966,7 +959,7 @@ export default function BookingMain() {
             // refresh the archived view itself
             await handleShowArchive();
         } catch (err) {
-            console.error("Failed to restore record", err);
+            toast.error(errorText(err, "This record could not be restored. Please try again"));
         }
     };
 
@@ -1021,7 +1014,7 @@ export default function BookingMain() {
                                 onRefresh={() => handleRefersh()}
                                 onViewRow={(row) => navigate(`../booking_enquiry/view-booking/${row.id}`, { state: { type: "product", data: row } })}
                                 onExportFile={async (format) => { await exportOrders(format.toUpperCase() as "EXCEL" | "PDF" | "CSV"); }}
-                                onImportFile={async (file) => { await importOrders(file); await loadOrders(); }}
+                                onImportFile={async (file) => { const result = await importOrders(file); await loadOrders(); return result; }}
                                 onArchiveSelected={async (rows) => {
                                     await archiveRecords("PRODUCT", rows.map((r) => r.id));
                                     await loadArchivedIds("products");
@@ -1041,8 +1034,13 @@ export default function BookingMain() {
                                 showRowActions={true}
                                 onRefresh={() => handleRefersh()}
                                 onViewRow={(row) => navigate(`../booking_enquiry/view-booking/${row.id}`, { state: { type: "service", data: row } })}
-                                onExportFile={async (format) => { await exportServiceEnrollments(format.toUpperCase() as "EXCEL" | "PDF" | "CSV"); }}
-                                onImportFile={async (file) => { await importServiceEnrollments(file); await loadServiceEnrollments(); }}
+                                onExportFile={async (format, selectedIds) => {
+                                    const enrollmentIds = selectedIds.length > 0
+                                        ? serviceEnrollments.filter((s) => selectedIds.includes(String(s.id))).map((s) => s.serviceEnrollmentId)
+                                        : undefined;
+                                    await exportServiceEnrollments(format.toUpperCase() as "EXCEL" | "PDF" | "CSV", enrollmentIds);
+                                }}
+                                onImportFile={async (file) => { const result = await importServiceEnrollments(file); await loadServiceEnrollments(); return result; }}
                                 onArchiveSelected={async (rows) => {
                                     await archiveRecords("SERVICE", rows.map((r) => r.id));
                                     await loadArchivedIds("services");
@@ -1059,12 +1057,11 @@ export default function BookingMain() {
                                     mode="client"
                                     dateFilterAccessor="enrolledAt"
                                     loading={loading}
-                                    tableActionFeatures={tableActionFeatures}
+                                    tableActionFeatures={{ ...tableActionFeatures, showImport: false }}
                                     showRowActions={true}
                                     onRefresh={() => handleRefersh()}
                                     onViewRow={(row) => navigate(`../booking_enquiry/view-booking/${row.id}`, { state: { type: "course", data: row } })}
                                     onExportFile={async (format) => { await exportCourseEnrollments(format.toUpperCase() as "EXCEL" | "PDF" | "CSV"); }}
-                                    onImportFile={async (file) => { await importCourseEnrollments(file); await loadCourseEnrollments(); }}
                                     onArchiveSelected={async (rows) => {
                                         await archiveRecords("COURSE", rows.map((row) => row.id));
                                         await loadArchivedIds("courses");
@@ -1074,6 +1071,29 @@ export default function BookingMain() {
                                 < CourseEnrollmentManagement />
                             </div>
                         )}
+                        {activeTab === "rpc" && canViewAllLeads && rpcEnquiries.some(hasPublicDocument) && (
+                            <div className="mb-3 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-200">
+                                <span>Some older documents can be opened by anyone who has the link.</span>
+                                <button
+                                    type="button"
+                                    onClick={() => setPrivacyPopup(true)}
+                                    className="cursor-pointer rounded-md bg-amber-500 px-3 py-1.5 font-semibold text-white hover:bg-amber-600"
+                                >
+                                    Make documents private
+                                </button>
+                            </div>
+                        )}
+                        <ConfirmationPopup
+                            open={privacyPopup}
+                            type="warning"
+                            title="Make documents private"
+                            message="Old links will stop working. Only staff who are logged in can open these documents from the dashboard."
+                            confirmButtonText="Make private"
+                            loading={makingPrivate}
+                            confirmDisabled={makingPrivate}
+                            onClose={() => !makingPrivate && setPrivacyPopup(false)}
+                            onConfirm={handleMakePrivate}
+                        />
                         {activeTab === "rpc" && (
                             <Table
                                 data={rpcEnquiries.filter((r) => !archivedIds.has(r.id))}
@@ -1086,12 +1106,16 @@ export default function BookingMain() {
                                 showRowActions={true}
                                 onRefresh={() => handleRefersh()}
                                 onViewRow={(row) => navigate(`../booking_enquiry/view-booking/${row.id}`, { state: { type: "rpc", data: row } })}
-                                onExportFile={async (format) => {
-                                    await exportRpcEnquiries(format.toUpperCase() as "EXCEL" | "PDF" | "CSV");
+                                onExportFile={async (format, selectedIds) => {
+                                    const enrollmentIds = selectedIds.length > 0
+                                        ? rpcEnquiries.filter((r) => selectedIds.includes(String(r.id))).map((r) => r.enrollmentId)
+                                        : undefined;
+                                    await exportRpcEnquiries(format.toUpperCase() as "EXCEL" | "PDF" | "CSV", enrollmentIds);
                                 }}
                                 onImportFile={async (file) => {
-                                    await importRpcEnquiries(file);
+                                    const result = await importRpcEnquiries(file);
                                     await loadRpcEnquiries();
+                                    return result;
                                 }}
                                 onArchiveSelected={async (rows) => {
                                     await archiveRecords("RPC", rows.map((r) => r.id));
@@ -1108,10 +1132,11 @@ export default function BookingMain() {
                                 mode="client"
                                 dateFilterAccessor="createdAt"
                                 loading={loading}
-                                tableActionFeatures={{ ...tableActionFeatures, showImport: false, showExport: false }}
+                                tableActionFeatures={{ ...tableActionFeatures, showImport: false }}
                                 showRowActions={true}
                                 onRefresh={() => handleRefersh()}
                                 onViewRow={(row) => navigate(`../booking_enquiry/view-booking/${row.id}`, { state: { type: "appointment", data: row } })}
+                                onExportFile={async (format) => { await exportAppointments(format.toUpperCase() as "EXCEL" | "PDF" | "CSV"); }}
                                 onArchiveSelected={async (rows) => {
                                     await archiveRecords("APPOINTMENT", rows.map((r) => r.id));
                                     await loadArchivedIds("appointments");

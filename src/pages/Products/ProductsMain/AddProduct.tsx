@@ -1,12 +1,19 @@
+import { toast } from "sonner";
+import { errorText } from "../../../utils/friendlyError";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
 import BreadCrump from "../../../component/BreadCrump/BreadCrump";
-import { ArrowLeft, CaseSensitive, ChartBarStacked, ImagePlus, IndianRupee, Save } from "lucide-react";
+import { ArrowLeft, CaseSensitive, ChartBarStacked, ImagePlus, IndianRupee, Save, Video } from "lucide-react";
 import AllInputFields from "../../../component/AllInputFields/AllInputFields";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Button from "../../../component/Buttons/Button";
 import ConfirmationPopup from "../../../component/Popup/ConfirmationPopup";
 import { createProduct, updateProduct, markNewArrival, removeNewArrival, type ProductRow } from "../../../service/productApi";
 import { getProductCategories, type ProductCategory } from "../../../service/productCategoryApi";
+import SpecificationsEditor, { rowsToSpecs, specsToRows, type SpecRow } from "./SpecificationsEditor";
+
+// Same limits as the backend
+const VIDEO_TYPES = ["video/mp4", "video/quicktime", "video/webm"];
+const MAX_VIDEO_MB = 50;
 
 export default function AddProduct() {
     const navigate = useNavigate();
@@ -29,17 +36,21 @@ export default function AddProduct() {
         stock: "",
         highlights: "",
         description: "",
-        specifications: "",
         is_featured: false,
         is_new_arrival: false,
     });
 
     const [mainImage, setMainImage] = useState<{ file: File; preview: string } | null>(null);
     const [additionalImages, setAdditionalImages] = useState<{ file: File, preview: string }[]>([]);
+    const [video, setVideo] = useState<{ file: File; preview: string } | null>(null);
+    const [removeVideo, setRemoveVideo] = useState(false);
+    const videoInputRef = useRef<HTMLInputElement>(null);
     const [submitting, setSubmitting] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const [openConfirmation, setOpenConfirmation] = useState(false);
     const [categories, setCategories] = useState<ProductCategory[]>([]);
+    // Specifications: Name | Value rows
+    const [specRows, setSpecRows] = useState<SpecRow[]>([{ key: "", value: "" }]);
 
     // Categories page la create panna categories (hidden thavira; edit la ippo irukura category um kaatum)
     useEffect(() => {
@@ -64,27 +75,41 @@ export default function AddProduct() {
             stock: String(product.stock ?? ""),
             highlights: (product.highlights ?? []).join("\n"),
             description: product.description || "",
-            specifications: Object.entries(product.specifications ?? {})
-                .map(([k, v]) => `${k}: ${v}`)
-                .join("\n"),
             is_featured: product.featured ?? false,
             is_new_arrival: product.newArrival ?? false,
         });
+        const rows = specsToRows(product.specifications);
+        setSpecRows(rows.length ? rows : [{ key: "", value: "" }]);
     }, [product, isEdit]);
 
-    const parseSpecifications = (text: string): Record<string, string> => {
-        const specs: Record<string, string> = {};
-        text.split("\n").forEach((line) => {
-            const idx = line.indexOf(":");
-            if (idx === -1) return;
-            const key = line.slice(0, idx).trim();
-            const value = line.slice(idx + 1).trim();
-            if (key && value) specs[key] = value;
-        });
-        return specs;
+    useEffect(() => {
+        if (!video) return;
+        return () => URL.revokeObjectURL(video.preview);
+    }, [video]);
+
+    const clearVideo = () => {
+        setVideo(null);
+        if (videoInputRef.current) videoInputRef.current.value = "";
+    };
+
+    const handleVideoSelect = (file?: File) => {
+        if (!file) return clearVideo();
+        const problem = !VIDEO_TYPES.includes(file.type)
+            ? "Only MP4, MOV and WEBM videos are allowed"
+            : file.size > MAX_VIDEO_MB * 1024 * 1024
+                ? `The video is too large. Please choose a video up to ${MAX_VIDEO_MB} MB`
+                : null;
+        if (problem) {
+            clearVideo();
+            toast.error(problem);
+            return;
+        }
+        setVideo({ file, preview: URL.createObjectURL(file) });
+        setRemoveVideo(false);
     };
 
     const handleSubmit = async () => {
+        if (submitting) return;
         if (!formData.category) {
             setError("Select a category. Create one from Products → Categories if the list is empty.");
             return;
@@ -101,15 +126,16 @@ export default function AddProduct() {
             category: formData.category,
             brand: formData.brand,
             highlights: formData.highlights.split("\n").map((s) => s.trim()).filter(Boolean),
-            specifications: parseSpecifications(formData.specifications),
+            specifications: rowsToSpecs(specRows),
             isFeatured: formData.is_featured,
             isNewArrival: formData.is_new_arrival,
+            removeVideo: isEdit && removeVideo && !video,
         };
 
         try {
             const result = isEdit && product
-                ? await updateProduct(product.id, payload, mainImage?.file, additionalImages.map((i) => i.file))
-                : await createProduct(payload, mainImage?.file, additionalImages.map((i) => i.file));
+                ? await updateProduct(product.id, payload, mainImage?.file, additionalImages.map((i) => i.file), video?.file)
+                : await createProduct(payload, mainImage?.file, additionalImages.map((i) => i.file), video?.file);
 
             if (result.success === false) {
                 setError(result.message || "Failed to save product");
@@ -126,13 +152,14 @@ export default function AddProduct() {
                         await removeNewArrival(savedProductId);
                     }
                 } catch (arrivalErr) {
-                    console.error("Failed to update new-arrival status", arrivalErr);
+                    toast.warning("Product saved, but the New Arrival setting was not updated. Please try it again");
+                    console.error(arrivalErr);
                 }
             }
 
             setOpenConfirmation(true);
         } catch (err) {
-            setError("Failed to save product. Please check the fields and try again.");
+            setError(errorText(err, "Failed to save product. Please check the fields and try again."));
         } finally {
             setSubmitting(false);
         }
@@ -268,6 +295,19 @@ export default function AddProduct() {
                             icon={ImagePlus}
                             value=""
                         />
+                        <AllInputFields
+                            label={`Product Video (optional, MP4 / MOV / WEBM, up to ${MAX_VIDEO_MB} MB)`}
+                            labelFor="product_video"
+                            name="product_video"
+                            placeholder="Upload product video"
+                            type="file"
+                            accept={VIDEO_TYPES.join(",")}
+                            required={false}
+                            inputRef={videoInputRef}
+                            onChange={(e) => handleVideoSelect((e.target as HTMLInputElement).files?.[0])}
+                            icon={Video}
+                            value=""
+                        />
                     </div>
                     <div>
                         <AllInputFields
@@ -290,16 +330,9 @@ export default function AddProduct() {
                             value={formData.highlights}
                             onChange={(e) => setFormData({ ...formData, highlights: e.target.value })}
                         />
-                        <AllInputFields
-                            label="Specifications (key: value, one per line)"
-                            labelFor="specifications"
-                            name="specifications"
-                            placeholder="e.g. Weight: 250g&#10;Range: 5km"
-                            type="textarea"
-                            required={false}
-                            value={formData.specifications}
-                            onChange={(e) => setFormData({ ...formData, specifications: e.target.value })}
-                        />
+                        <div className="my-4">
+                            <SpecificationsEditor rows={specRows} onChange={setSpecRows} />
+                        </div>
                         <AllInputFields
                             label="Upload Additional Images"
                             labelFor="additional_images"
@@ -333,6 +366,30 @@ export default function AddProduct() {
                                 <img src={product.mainImage} alt="current" className="w-40 h-28 object-cover rounded-lg border" />
                             </div>
                         )}
+                        {video && (
+                            <div className="mt-3">
+                                <p className="text-sm font-medium text-gray-700 dark:text-gray-200 mb-1">Video preview</p>
+                                <video src={video.preview} controls className="w-72 max-h-48 rounded-lg border bg-black" />
+                                <button type="button" onClick={clearVideo} className="mt-1 cursor-pointer text-xs font-semibold text-red-500 hover:underline">
+                                    Remove video
+                                </button>
+                            </div>
+                        )}
+                        {isEdit && !video && product?.videoUrl && (
+                            <div className="mt-3">
+                                <p className="text-sm font-medium text-gray-700 dark:text-gray-200 mb-1">
+                                    {removeVideo ? "The video will be removed when you save" : "Current video"}
+                                </p>
+                                {!removeVideo && <video src={product.videoUrl} controls preload="metadata" className="w-72 max-h-48 rounded-lg border bg-black" />}
+                                <button
+                                    type="button"
+                                    onClick={() => setRemoveVideo(!removeVideo)}
+                                    className={`mt-1 cursor-pointer text-xs font-semibold hover:underline ${removeVideo ? "text-yellow-600" : "text-red-500"}`}
+                                >
+                                    {removeVideo ? "Keep video" : "Remove video"}
+                                </button>
+                            </div>
+                        )}
                         {additionalImages.length > 0 && (
                             <div className="grid grid-cols-4 gap-4 mt-3">
                                 {additionalImages.map((img, index) => (
@@ -352,7 +409,7 @@ export default function AddProduct() {
                     </div>
                     <div className="flex items-end justify-center space-y-5 mt-4">
                         <Button
-                            buttonText={submitting ? "Saving..." : isEdit ? "Update Product" : "Create Product"}
+                            buttonText={submitting ? (video ? "Uploading video..." : "Saving...") : isEdit ? "Update Product" : "Create Product"}
                             icon={Save}
                             type="submit"
                         />

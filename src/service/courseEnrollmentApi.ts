@@ -48,7 +48,15 @@ export const exportCourseEnrollments = async (exportType: "EXCEL" | "CSV" | "PDF
     params: { exportType },
     responseType: "blob",
   });
-  return res.data;
+  const extensionMap: Record<string, string> = { EXCEL: "xlsx", PDF: "pdf", CSV: "csv" };
+  const url = window.URL.createObjectURL(new Blob([res.data]));
+  const link = document.createElement("a");
+  link.href = url;
+  link.setAttribute("download", `course_enrollments.${extensionMap[exportType]}`);
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  window.URL.revokeObjectURL(url);
 };
 
 export const updateCourseProgress = async (userId: number, courseId: number, progressPercent: number) => {
@@ -56,26 +64,15 @@ export const updateCourseProgress = async (userId: number, courseId: number, pro
   return res.data;
 };
 
-export const importCourseEnrollments = async (file: File) => {
-  const formData = new FormData();
-  formData.append("file", file);
-  const res = await api.post("v1/students/import", formData, {
-    headers: { "Content-Type": "multipart/form-data" },
-  });
-  return res.data;  
-};
-
-export const archiveCourseEnrollment = async (id: number) => {
-  const res = await api.delete(`v1/students/${id}`);
-  return res.data;
-};
+// Course enrollments are archived through the generic archive API (lead type COURSE).
+// The backend has no course-enrollment import endpoint, so there is no import here.
 
 export const getArchivedCourseEnrollments = async (): Promise<CourseEnrollmentRow[]> => {
-  const res = await api.get("v1/students/archived");
+  const res = await api.get("v1/courses/enrollments/archived");
   return res.data?.data ?? [];
 };
 
 export const restoreCourseEnrollment = async (id: number) => {
-  const res = await api.patch(`v1/students/${id}/restore`);
+  const res = await api.patch(`v1/archive/COURSE/${id}/restore`);
   return res.data;
 };

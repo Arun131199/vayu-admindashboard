@@ -1,3 +1,4 @@
+import { errorText } from "../../utils/friendlyError";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import {
@@ -11,6 +12,7 @@ import {
     Search,
     ShieldCheck,
     ShieldOff,
+    Wallet,
     X,
     XCircle,
 } from "lucide-react";
@@ -33,6 +35,9 @@ import {
     type TrainingStatus,
 } from "../../service/pilotApi";
 import PilotOverviewPanel from "./PilotOverviewPanel";
+
+import PilotPayoutAccountCard from "./PilotPayoutAccountCard";
+import PilotPayoutsModal from "./PilotPayoutsModal";
 
 const STATUS_TABS: Array<{ key: PilotStatus | "ALL"; label: string }> = [
     { key: "ALL", label: "All" },
@@ -87,7 +92,7 @@ function Avatar({ src, name, size = 40 }: { src: string | null; name: string; si
 
 function errorMessage(e: unknown, fallback: string) {
     const err = e as { response?: { data?: { message?: string } } };
-    return err?.response?.data?.message || fallback;
+    return errorText(err, fallback);
 }
 
 export default function Pilots() {
@@ -100,6 +105,7 @@ export default function Pilots() {
     const [selected, setSelected] = useState<PilotRow | null>(null);
     const [busyId, setBusyId] = useState<number | null>(null);
     const [showSessions, setShowSessions] = useState(false);
+    const [showPayouts, setShowPayouts] = useState(false);
 
     const load = useCallback(async () => {
         try {
@@ -170,6 +176,12 @@ export default function Pilots() {
                         className="flex items-center gap-2 rounded-lg border border-gray-300 px-3 py-2 text-sm hover:bg-gray-50"
                     >
                         <GraduationCap size={16} /> Training sessions
+                    </button>
+                    <button
+                        onClick={() => setShowPayouts(true)}
+                        className="flex items-center gap-2 rounded-lg border border-gray-300 px-3 py-2 text-sm hover:bg-gray-50"
+                    >
+                        <Wallet size={16} /> Payouts
                     </button>
                     <button
                         onClick={load}
@@ -322,6 +334,21 @@ export default function Pilots() {
             )}
 
             {showSessions && <TrainingSessionsModal onClose={() => setShowSessions(false)} />}
+
+            {showPayouts && (
+                <PilotPayoutsModal
+                    onClose={() => setShowPayouts(false)}
+                    onOpenPilot={(id) => {
+                        const p = pilots.find((x) => x.id === id);
+                        if (p) {
+                            setShowPayouts(false);
+                            setSelected(p);
+                        } else {
+                            toast.message("Pilot is not in the current list. Clear the filters and try again.");
+                        }
+                    }}
+                />
+            )}
         </main>
     );
 }
@@ -474,6 +501,7 @@ function PilotDrawer({
                 </div>
 
                 <PilotOverviewPanel pilotId={pilot.id} />
+                <PilotPayoutAccountCard pilotId={pilot.id} />
 
                 {/* 1. Documents + KYC */}
                 <section className="mt-5 rounded-xl border border-gray-200 p-4">

@@ -1,3 +1,4 @@
+import { errorText, readImportSummary } from "../../utils/friendlyError";
 import { CheckCircle2, Eye, GripVertical, Pencil, Trash, TriangleAlert, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import ConfirmationPopup from "../Popup/ConfirmationPopup";
@@ -49,7 +50,7 @@ type TableProps<T> = {
     onDeleteRow?: (row: T) => void | Promise<void>;
     onArchiveSelected?: (rows: T[]) => void | Promise<void>;
     onShowArchive?: () => void;
-    onImportFile?: (file: File) => void | Promise<void>;
+    onImportFile?: (file: File) => unknown;
     onExportFile?: (format: string, selectedIds: string[]) => void | Promise<void>;
     onRefresh: () => void;
 };
@@ -89,6 +90,7 @@ export default function Table<T>({
     const [deleteTargetRow, setDeleteTargetRow] = useState<T | null>(null);
     const [actionLoading, setActionLoading] = useState<null | "delete" | "import" | "export" | "archive">(null);
     const [successPopup, setSuccessPopup] = useState<{
+        type?: "success" | "warning" | "danger";
         title: string;
         message: string;
         confirmButtonText?: string;
@@ -232,12 +234,23 @@ export default function Table<T>({
             });
             setActivePanel(null);
         } catch (err) {
-            console.error(err);
-            setActionLoading(null);
+            showFailure("Export Failed", err);
         }
     };
 
     const closeSuccessPopup = () => setSuccessPopup(null);
+
+    const showFailure = (title: string, err: unknown) => {
+        console.error(title, err);
+        setActionLoading(null);
+        setActivePanel(null);
+        setSuccessPopup({
+            type: "danger",
+            title,
+            message: errorText(err, "This could not be completed. Please try again"),
+            confirmButtonText: "Close"
+        });
+    };
 
     const renderDefaultRowActions = (row: T) => (
         <div className="flex items-center gap-2">
@@ -303,9 +316,8 @@ export default function Table<T>({
                 confirmButtonText: "Okay"
             });
         } catch (err) {
-            console.error(err);
-            setActionLoading(null);
-            // venumna oru error popup state add pannalam, ippodhaikku console mattum
+            setDeleteTargetRow(null);
+            showFailure("Delete Failed", err);
         }
     };
 
@@ -323,8 +335,7 @@ export default function Table<T>({
                 confirmButtonText: "Okay"
             });
         } catch (err) {
-            console.error(err);
-            setActionLoading(null);
+            showFailure("Archive Failed", err);
         }
     };
 
@@ -332,18 +343,28 @@ export default function Table<T>({
         if (!importFile) return;
         setActionLoading("import");
         try {
-            await onImportFile?.(importFile);
+            const summary = readImportSummary(await onImportFile?.(importFile));
             setActionLoading(null);
             setImportFile(null);
             setActivePanel(null);
+            if (summary && summary.failedCount > 0) {
+                const reasons = summary.errors.slice(0, 3).map((e) => `Row ${e.rowNumber}: ${e.reason}`).join("\n");
+                const more = summary.failedCount > 3 ? `\n…and ${summary.failedCount - 3} more` : "";
+                setSuccessPopup({
+                    type: summary.successCount > 0 ? "warning" : "danger",
+                    title: summary.successCount > 0 ? "Some Rows Were Not Imported" : "Import Failed",
+                    message: `${summary.successCount} imported, ${summary.failedCount} failed.\n${reasons}${more}`,
+                    confirmButtonText: "Close"
+                });
+                return;
+            }
             setSuccessPopup({
                 title: "Import Successful",
                 message: `${importFile.name} has been imported successfully.`,
                 confirmButtonText: "Great"
             });
         } catch (err) {
-            console.error(err);
-            setActionLoading(null);
+            showFailure("Import Failed", err);
         }
     };
 
@@ -754,12 +775,13 @@ export default function Table<T>({
 
             <ConfirmationPopup
                 open={Boolean(successPopup)}
-                type="success"
-                icon={CheckCircle2}
+                type={successPopup?.type ?? "success"}
+                icon={(successPopup?.type ?? "success") === "success" ? CheckCircle2 : TriangleAlert}
                 title={successPopup?.title ?? ""}
                 message={successPopup?.message ?? ""}
                 confirmButtonText={successPopup?.confirmButtonText ?? "Close"}
                 showCloseButton={false}
+                showCancelButton={false}
                 onClose={closeSuccessPopup}
                 onConfirm={closeSuccessPopup}
             />

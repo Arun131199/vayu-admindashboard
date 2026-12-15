@@ -1,3 +1,4 @@
+import { errorText, reportLoadError } from "../../utils/friendlyError";
 import { useEffect, useState } from "react";
 import AllInputFields from "../../component/AllInputFields/AllInputFields";
 import BreadCrump from "../../component/BreadCrump/BreadCrump";
@@ -81,8 +82,8 @@ export default function SecuritySettings() {
             toast.success("The password updated successfully")
             setTimeout(() => setMessage(null), 3000);
         } catch (error: any) {
-            const errMsg = error?.response?.data?.message ?? "Failed to update password. Please try again.";
-            toast.error(`Failed to update the password ${errMsg}`)
+            const errMsg = errorText(error, "Failed to update password. Please try again.");
+            toast.error(errMsg)
             setMessage({ type: "error", text: errMsg });
         } finally {
             setPasswordLoading(false);
@@ -98,7 +99,7 @@ export default function SecuritySettings() {
                 setMessage({ type: "success", text: "Two-Factor Authentication disabled successfully" });
                 setTimeout(() => setMessage(null), 3000);
             } catch (error: any) {
-                setMessage({ type: "error", text: error?.response?.data?.message ?? "Failed to update 2FA settings" });
+                setMessage({ type: "error", text: errorText(error, "Failed to update 2FA settings") });
             } finally {
                 setTwoFactorLoading(false);
             }
@@ -111,7 +112,7 @@ export default function SecuritySettings() {
             setOtpStep(true);
             setMessage({ type: "success", text: "Verification code sent to your email" });
         } catch (error: any) {
-            setMessage({ type: "error", text: error?.response?.data?.message ?? "Failed to send verification code" });
+            setMessage({ type: "error", text: errorText(error, "Failed to send verification code") });
         } finally {
             setOtpSending(false);
         }
@@ -131,7 +132,7 @@ export default function SecuritySettings() {
             setOtpValue("");
             setTimeout(() => setMessage(null), 3000);
         } catch (error: any) {
-            setMessage({ type: "error", text: error?.response?.data?.message ?? "Invalid or expired code" });
+            setMessage({ type: "error", text: errorText(error, "Invalid or expired code") });
         } finally {
             setTwoFactorLoading(false);
         }
@@ -143,7 +144,7 @@ export default function SecuritySettings() {
             .then((user) => {
                 dispatch(setTwoFactorEnabled(user.twoFactorEnabled));
             })
-            .catch((err) => console.error("Failed to fetch current user", err));
+            .catch((err) => reportLoadError(err, "Your account details could not be loaded. Please refresh and try again"));
     }, []);
 
     return (

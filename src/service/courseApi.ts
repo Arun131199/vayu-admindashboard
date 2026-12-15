@@ -209,6 +209,12 @@ export const getAllCourseCategories = async (includeCourses = false): Promise<Co
   return response?.data?.data ?? [];
 };
 
+/** categoryIds in display order (first = shown first in the customer app). */
+export const reorderCourseCategories = async (categoryIds: number[]) => {
+  const res = await api.put("v1/courses/categories/reorder", { categoryIds });
+  return res.data;
+};
+
 export const getCoursesByCategoryId = async (categoryId: number): Promise<CourseRow[]> => {
   const response = await api.get(`v1/courses/categories/${categoryId}/courses`);
   return response?.data?.data ?? [];

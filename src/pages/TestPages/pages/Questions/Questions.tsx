@@ -1,3 +1,4 @@
+import { errorText } from "../../../../utils/friendlyError";
 import { Check, Download, FileSpreadsheet, LoaderCircle, Upload, X } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
@@ -117,7 +118,7 @@ export default function Questions() {
                 setQuestions(parsed);
             } catch (error) {
                 console.error(error);
-                toast.error("Unable to read this file. Please check the format.");
+                toast.error(errorText(error, "Unable to read this file. Please check the format."));
                 setSelectedFile(null);
             }
         };

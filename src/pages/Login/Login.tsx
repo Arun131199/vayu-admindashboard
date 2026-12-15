@@ -1,3 +1,4 @@
+import { errorText } from "../../utils/friendlyError";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import type { loginProps } from "../../utils/LoginInterfce.ts";
@@ -57,7 +58,7 @@ export default function Login() {
                 navigate("/admin-dashboard");
             }, 500);
         } catch (err) {
-            setError("Login failed. Please try again.");
+            setError(errorText(err, "Login failed. Please try again."));
         } finally {
             setLoading(false);
         }

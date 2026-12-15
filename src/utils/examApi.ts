@@ -1,3 +1,4 @@
+import { errorText, handleSessionExpired } from "./friendlyError";
 const BASE_URL: string = import.meta.env.VITE_API_BASE_URL ?? "";
 
 export type ExamStatus = "DRAFT" | "LIVE" | "CLOSED";
@@ -121,7 +122,7 @@ interface ApiEnvelope<T> {
 }
 
 export function getErrorMessage(error: unknown): string {
-    return error instanceof Error ? error.message : "Something went wrong";
+    return errorText(error);
 }
 
 export function formatDuration(totalSeconds: number | null | undefined): string {
@@ -172,13 +173,11 @@ export async function request<T>(path: string, init?: RequestInit): Promise<T> {
             ? (body as ApiEnvelope<T>)
             : null;
 
+    if (response.status === 401) handleSessionExpired();
+
     if (!response.ok || (envelope && envelope.success === false)) {
-        const message =
-            envelope?.message ??
-            (body && typeof body === "object" && "message" in body
-                ? String((body as { message: unknown }).message)
-                : `Request failed (${response.status})`);
-        throw new Error(message);
+        const message = envelope?.message ?? (body as { message?: unknown } | null)?.message;
+        throw new Error(errorText({ response: { status: response.status, data: { message } } }));
     }
 
     return (envelope ? envelope.data : body) as T;
@@ -192,7 +191,17 @@ export const createExam = (payload: ExamPayload) =>
 export const listExams = (page = 0, size = 100) =>
     request<PageResponse<ExamResponse>>(`${ADMIN}?page=${page}&size=${size}`);
 
-export const changeExamStatus = (id: number, status: ExamStatus) =>
+export const listArchivedExams = (page = 0, size = 100) =>
+    request<PageResponse<ExamResponse>>(`${ADMIN}/archived?page=${page}&size=${size}`);
+
+// Archiving an exam also closes it; a restored exam stays CLOSED until reopened.
+export const archiveExam = (id: number) =>
+    request<null>(`${ADMIN}/${id}`, { method: "DELETE" });
+
+export const restoreExam = (id: number) =>
+    request<ExamResponse>(`${ADMIN}/${id}/restore`, { method: "PATCH" });
+
+export const changeExamStatus =(id: number, status: ExamStatus) =>
     request<ExamResponse>(`${ADMIN}/${id}/status`, { method: "PATCH", body: JSON.stringify({ status }) });
 
 export const importQuestions = (id: number, questions: QuestionRow[], replaceExisting: boolean) =>

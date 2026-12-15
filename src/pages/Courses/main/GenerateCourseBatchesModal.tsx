@@ -1,4 +1,5 @@
 
+import { errorText } from "../../../utils/friendlyError";
 import { useState } from "react";
 import { X, CalendarDays, Users, Layers3, Loader2 } from "lucide-react";
 import { courseAdminApi } from "../../../service/courseAdminApi";
@@ -81,9 +82,7 @@ export default function GenerateCourseBatchesModal({
             onSuccess?.();
         } catch (err: any) {
             setError(
-                err?.response?.data?.message ||
-                err?.message ||
-                "Failed to generate course batches."
+                errorText(err, "Failed to generate course batches.")
             );
         } finally {
             setLoading(false);

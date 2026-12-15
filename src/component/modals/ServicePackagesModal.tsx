@@ -1,3 +1,4 @@
+import { errorText } from "../../utils/friendlyError";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { PackagePlus, Pencil, Power, X } from "lucide-react";
 import {
@@ -38,7 +39,7 @@ export default function ServicePackagesModal({ service, open, onClose, onUpdated
             const list = await getServicePackagesAdmin(service.id, true);
             setPackages(list);
         } catch (err: any) {
-            setError(err?.response?.data?.message || "Failed to load packages");
+            setError(errorText(err, "Failed to load packages"));
         } finally {
             setLoading(false);
         }
@@ -88,7 +89,7 @@ export default function ServicePackagesModal({ service, open, onClose, onUpdated
             await loadPackages();
             onUpdated?.();
         } catch (err: any) {
-            setError(err?.response?.data?.message || "Failed to save package");
+            setError(errorText(err, "Failed to save package"));
         } finally {
             setSubmitting(false);
         }
@@ -114,7 +115,7 @@ export default function ServicePackagesModal({ service, open, onClose, onUpdated
             await loadPackages();
             onUpdated?.();
         } catch (err: any) {
-            setError(err?.response?.data?.message || "Failed to update package status");
+            setError(errorText(err, "Failed to update package status"));
         }
     };
 

@@ -13,6 +13,7 @@ export interface ProductRow {
   brand: string;
   mainImage: string | null;
   images: string[];
+  videoUrl: string | null;
   highlights: string[];
   specifications: Record<string, string>;
   averageRating: number;
@@ -47,6 +48,8 @@ export interface ProductPayload {
   isFeatured?: boolean;
   isNewArrival?: boolean;
   newArrivalDays?: number;
+  /** Edit only: delete the saved video. */
+  removeVideo?: boolean;
 }
 
 export interface OdooProductStock {
@@ -69,12 +72,14 @@ export const getProductById = async (id: number): Promise<ProductRow | null> => 
 export const createProduct = async (
   payload: ProductPayload,
   mainImage?: File | null,
-  images?: File[]
+  images?: File[],
+  video?: File | null
 ) => {
   const formData = new FormData();
   formData.append("data", JSON.stringify(payload));
   if (mainImage) formData.append("mainImage", mainImage);
   if (images) images.forEach((img) => formData.append("images", img));
+  if (video) formData.append("video", video);
 
   const res = await api.post("v1/products", formData, {
     headers: { "Content-Type": "multipart/form-data" },
@@ -86,12 +91,14 @@ export const updateProduct = async (
   id: number,
   payload: ProductPayload,
   mainImage?: File | null,
-  images?: File[]
+  images?: File[],
+  video?: File | null
 ) => {
   const formData = new FormData();
   formData.append("data", JSON.stringify(payload));
   if (mainImage) formData.append("mainImage", mainImage);
   if (images) images.forEach((img) => formData.append("images", img));
+  if (video) formData.append("video", video);
 
   const res = await api.put(`v1/products/${id}`, formData, {
     headers: { "Content-Type": "multipart/form-data" },

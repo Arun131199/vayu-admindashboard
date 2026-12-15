@@ -1,0 +1,2 @@
+- Run `npm run build` to type-check and build; it runs `tsc -b` before `vite build`.
+- Run `npm run lint` to lint the project with ESLint.

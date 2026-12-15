@@ -30,6 +30,10 @@ export interface ReorderCourse {
 interface Props {
     courses: ReorderCourse[];
     onSaveOrder: (courseIds: number[]) => Promise<void>;
+    /** Defaults are for courses; category pages pass their own wording. */
+    title?: string;
+    description?: string;
+    emptyText?: string;
 }
 
 interface SortableCourseProps {
@@ -93,6 +97,9 @@ function SortableCourse({ course, index }: SortableCourseProps) {
 export default function CourseReorderBoard({
     courses,
     onSaveOrder,
+    title = "Reorder Courses",
+    description = "Drag courses to arrange their display order in the mobile app.",
+    emptyText = "No live courses available.",
 }: Props) {
     const [orderedCourses, setOrderedCourses] = useState(courses);
     const [saving, setSaving] = useState(false);
@@ -151,10 +158,10 @@ export default function CourseReorderBoard({
             <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
                     <h2 className="text-lg font-semibold dark:text-white">
-                        Reorder Courses
+                        {title}
                     </h2>
                     <p className="text-sm text-gray-500">
-                        Drag courses to arrange their display order in the mobile app.
+                        {description}
                     </p>
                 </div>
 
@@ -183,7 +190,7 @@ export default function CourseReorderBoard({
 
             {orderedCourses.length === 0 ? (
                 <div className="rounded-xl border border-dashed p-10 text-center text-gray-500">
-                    No live courses available.
+                    {emptyText}
                 </div>
             ) : (
                 <DndContext

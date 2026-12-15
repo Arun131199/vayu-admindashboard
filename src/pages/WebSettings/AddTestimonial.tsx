@@ -1,3 +1,4 @@
+import { errorText } from "../../utils/friendlyError";
 import { ArrowLeft } from "lucide-react";
 import BreadCrump from "../../component/BreadCrump/BreadCrump";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
@@ -55,7 +56,7 @@ export default function AddTestimonial() {
                 toast.error(res?.message || "Failed to save testimonial");
             }
         } catch (err: any) {
-            toast.error(err?.response?.data?.message || "Failed to save testimonial");
+            toast.error(errorText(err, "Failed to save testimonial"));
         }
     };
 

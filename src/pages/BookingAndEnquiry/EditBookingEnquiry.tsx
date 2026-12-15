@@ -1,3 +1,4 @@
+import { errorText } from "../../utils/friendlyError";
 import { useNavigate, useLocation } from "react-router-dom";
 import BreadCrump from "../../component/BreadCrump/BreadCrump";
 import { ArrowLeft } from "lucide-react";
@@ -145,7 +146,7 @@ export default function EditBookingEnquiry() {
             setOpenConfirmation(false);
             navigate(-1);
         } catch (err: any) {
-            const message = err?.response?.data?.message || "Failed to update status. Please try again.";
+            const message = errorText(err, "Failed to update status. Please try again.");
             setApiError(message);
             setOpenConfirmation(false);
             toast.error(message);

@@ -6,8 +6,15 @@ import mainRoute from './routes/mainRoute.ts'
 import { AuthProvider } from './context/AuthContext'
 import { Provider } from 'react-redux'
 import store from "./redux/store/store.ts"
-import { Toaster } from "sonner"
+import { Toaster, toast } from "sonner"
+import { errorText } from "./utils/friendlyError"
 import { Analytics } from "@vercel/analytics/react"
+
+// Clicks whose handler has no catch of its own would otherwise fail without a word.
+window.addEventListener("unhandledrejection", (event) => {
+  const text = errorText(event.reason)
+  toast.error(text, { id: text })
+})
 
 const router = createBrowserRouter(mainRoute)
 
@@ -17,7 +24,7 @@ createRoot(document.getElementById('root')!).render(
       <Provider store={store}>
         <RouterProvider router={router} />
         <Analytics />
-        <Toaster duration={3000} position='top-right' richColors closeButton />
+        <Toaster duration={4000} position='top-right' richColors closeButton />
       </Provider>
     </AuthProvider>
   </StrictMode>,

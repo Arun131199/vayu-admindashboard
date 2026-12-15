@@ -1,3 +1,4 @@
+import { reportLoadError } from "../../utils/friendlyError";
 import { useEffect, useState } from "react";
 import { Clock } from "lucide-react";
 import { getLoginHistory, type LoginSessionRow } from "../../service/companyUserApi";
@@ -9,7 +10,7 @@ export default function LoginHistoryTable({ userId }: { userId: number }) {
     useEffect(() => {
         getLoginHistory(userId)
             .then(setSessions)
-            .catch((err) => console.error("Failed to load login history", err))
+            .catch((err) => reportLoadError(err, "Login history could not be loaded. Please refresh and try again"))
             .finally(() => setLoading(false));
     }, [userId]);
 

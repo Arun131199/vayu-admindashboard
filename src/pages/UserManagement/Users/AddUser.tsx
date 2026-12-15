@@ -1,3 +1,5 @@
+import { errorText, reportLoadError } from "../../../utils/friendlyError";
+import { toast } from "sonner";
 import { ArrowLeft } from "lucide-react";
 import BreadCrump from "../../../component/BreadCrump/BreadCrump";
 import { useNavigate, useParams } from "react-router-dom";
@@ -151,7 +153,7 @@ export default function AddUser() {
                     });
                 }
             } catch (err) {
-                console.error("Failed to load user", err);
+                reportLoadError(err, "User details could not be loaded. Please refresh and try again");
             } finally {
                 setLoadingUser(false);
             }
@@ -189,15 +191,15 @@ export default function AddUser() {
 
     const handleSubmit = async () => {
         if (!userData.name.trim()) {
-            alert("Please enter full name");
+            toast.error("Please enter full name");
             return;
         }
         if (!userData.email.trim()) {
-            alert("Please enter email");
+            toast.error("Please enter email");
             return;
         }
         if (!userData.roleId) {
-            alert("Please select a role");
+            toast.error("Please select a role");
             return;
         }
 
@@ -216,7 +218,7 @@ export default function AddUser() {
                 };
                 if (userData.password) {
                     if (userData.password !== userData.confirm_pass) {
-                        alert("Passwords do not match");
+                        toast.error("Passwords do not match");
                         return;
                     }
                     updatePayload.password = userData.password;
@@ -227,13 +229,13 @@ export default function AddUser() {
                 if (userUpdateRes.data?.success) {
                     navigate(-1);
                 } else {
-                    alert(userUpdateRes.data?.message || "Failed to update user");
+                    toast.error(userUpdateRes.data?.message || "Failed to update user");
                 }
                 return;
             }
 
             if (!userData.password || userData.password !== userData.confirm_pass) {
-                alert("Please enter matching passwords");
+                toast.error("Please enter matching passwords");
                 return;
             }
 
@@ -250,10 +252,10 @@ export default function AddUser() {
             if (userRes.data?.success) {
                 navigate(-1);
             } else {
-                alert(userRes.data?.message || "Failed to create user");
+                toast.error(userRes.data?.message || "Failed to create user");
             }
         } catch (err: any) {
-            alert(err?.response?.data?.message || "Failed to update/create user");
+            toast.error(errorText(err, "Failed to update/create user"));
         }
     };
 
@@ -271,7 +273,7 @@ export default function AddUser() {
                     );
                 }
             } catch (err) {
-                console.error("Failed to load roles", err);
+                reportLoadError(err, "Roles could not be loaded. Please refresh and try again");
             }
         };
         loadRoles();

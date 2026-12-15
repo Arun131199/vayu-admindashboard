@@ -1,3 +1,4 @@
+import { errorText } from "../../utils/friendlyError";
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Search, Star, BookOpenCheck, Shield, RefreshCw, Plus, Trash2, Eye, EyeOff, CalendarDays, X } from "lucide-react";
@@ -56,7 +57,7 @@ export default function Testimonial() {
                 toast.error(res?.message || "Failed to import reviews");
             }
         } catch (err: any) {
-            toast.error(err?.response?.data?.message || "Failed to import reviews");
+            toast.error(errorText(err, "Failed to import reviews"));
         } finally {
             setImporting(false);
         }
@@ -72,7 +73,7 @@ export default function Testimonial() {
                 toast.error(res?.message || "Failed to update visibility");
             }
         } catch (err: any) {
-            toast.error(err?.response?.data?.message || "Failed to update visibility");
+            toast.error(errorText(err, "Failed to update visibility"));
         }
     };
 
@@ -87,7 +88,7 @@ export default function Testimonial() {
                 toast.error(res?.message || "Failed to delete testimonial");
             }
         } catch (err: any) {
-            toast.error(err?.response?.data?.message || "Failed to delete testimonial");
+            toast.error(errorText(err, "Failed to delete testimonial"));
         }
     };
 

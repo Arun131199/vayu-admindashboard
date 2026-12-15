@@ -1,3 +1,4 @@
+import { errorText, reportLoadError } from "../../utils/friendlyError";
 import { useEffect, useState } from "react";
 import { MessageSquare, Send } from "lucide-react";
 import { addLeadRemark, getLeadRemarks, type LeadRemark, type LeadType } from "../../service/leadApi";
@@ -20,7 +21,7 @@ export default function RemarksPanel({ leadType, entityId }: RemarksPanelProps) 
             const data = await getLeadRemarks(leadType, entityId);
             setRemarks(data);
         } catch (err) {
-            console.error("Failed to fetch remarks", err);
+            reportLoadError(err, "Remarks could not be loaded. Please refresh and try again");
         } finally {
             setLoading(false);
         }
@@ -40,7 +41,7 @@ export default function RemarksPanel({ leadType, entityId }: RemarksPanelProps) 
             setNewRemark("");
             await fetchRemarks();
         } catch (err: any) {
-            setError(err?.response?.data?.message ?? "Failed to add remark");
+            setError(errorText(err, "Failed to add remark"));
         } finally {
             setSubmitting(false);
         }

@@ -7,14 +7,18 @@ import Table from "../../../../component/Table/Table";
 import type { ColumnDef } from "../../../../component/Table/tableTypes";
 import type { ExamInterface } from "../../../../utils/examsInterface";
 import {
+    archiveExam,
     changeExamStatus,
     createExam,
     getErrorMessage,
+    listArchivedExams,
     listExams,
+    restoreExam,
     type ExamResponse,
     type ExamStatus,
 } from "../../../../utils/examApi";
 import { hasPermission } from "../../../../utils/permissions";
+import { defaultTableActionFeatures } from "../../../../utils/tableDataProps";
 
 const DEFAULT_PRICE = 100;
 
@@ -34,15 +38,35 @@ export default function Exams() {
     const [examList, setExamList] = useState<ExamResponse[]>([]);
     const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
 
+    const [viewMode, setViewMode] = useState<"live" | "archived">("live");
+
     const loadExams = useCallback(async () => {
         try {
-            const page = await listExams();
+            const page = viewMode === "live" ? await listExams() : await listArchivedExams();
             setExamList(page?.content ?? []);
         } catch (error) {
             console.error(error);
             toast.error(getErrorMessage(error));
         }
-    }, []);
+    }, [viewMode]);
+
+    const handleArchiveSelected = useCallback(async (rows: ExamResponse[]) => {
+        const results = await Promise.allSettled(rows.map((row) => archiveExam(row.id)));
+        const failed = results.filter((r) => r.status === "rejected").length;
+        await loadExams();
+        if (failed > 0) throw new Error(`${failed} of ${rows.length} exam(s) could not be archived. Please try again`);
+    }, [loadExams]);
+
+    const handleRestore = useCallback(async (row: ExamResponse) => {
+        if (!confirm(`Restore "${row.title}"? It stays closed until you make it live again.`)) return;
+        try {
+            await restoreExam(row.id);
+            toast.success("Exam restored");
+            await loadExams();
+        } catch (error) {
+            toast.error(getErrorMessage(error));
+        }
+    }, [loadExams]);
 
     useEffect(() => {
         loadExams();
@@ -124,7 +148,17 @@ export default function Exams() {
                 key: "actions",
                 header: "Actions",
                 accessor: "id",
-                cell: (row) => (
+                cell: (row) => viewMode === "archived" ? (
+                    canUpdate ? (
+                        <button
+                            type="button"
+                            className="rounded-md bg-green-600 px-3 py-1 text-xs font-semibold text-white hover:bg-green-700"
+                            onClick={() => handleRestore(row)}
+                        >
+                            Restore
+                        </button>
+                    ) : null
+                ) : (
                     <div className="flex gap-2">
                         {canUpdate && row.status !== "LIVE" && (
                             <button
@@ -148,7 +182,7 @@ export default function Exams() {
                 ),
             },
         ],
-        [canUpdate, handleStatusChange]
+        [canUpdate, handleStatusChange, handleRestore, viewMode]
     );
 
     return (
@@ -204,13 +238,28 @@ export default function Exams() {
                     <Button buttonText={isSubmitting ? "Saving..." : "Submit"} type="submit" />
                 </form>
             </section>}
-            <section>
+            <section className="flex flex-col gap-3">
+                {viewMode === "archived" && (
+                    <div className="flex items-center justify-between">
+                        <h2 className="text-lg font-semibold">Archived Exams</h2>
+                        <Button buttonText="Back to Exams" varient="secondary" onClick={() => setViewMode("live")} />
+                    </div>
+                )}
                 <Table<ExamResponse>
+                    key={viewMode}
                     mode="server"
                     columns={columns}
                     data={examList}
                     onRefresh={loadExams}
                     rowKey={(row) => String(row.id)}
+                    tableActionFeatures={{
+                        ...defaultTableActionFeatures,
+                        showImport: false,
+                        showExport: false,
+                        showArchive: viewMode === "live" && canUpdate,
+                    }}
+                    onArchiveSelected={viewMode === "live" && canUpdate ? handleArchiveSelected : undefined}
+                    onShowArchive={() => setViewMode("archived")}
                 />
             </section>
         </main>

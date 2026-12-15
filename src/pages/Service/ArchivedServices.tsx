@@ -1,3 +1,5 @@
+import { errorText } from "../../utils/friendlyError";
+import { toast } from "sonner";
 import { ArrowLeft } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import BreadCrump from "../../component/BreadCrump/BreadCrump";
@@ -52,7 +54,7 @@ export default function ArchivedServices() {
             setAllRows(data);
         } catch (err) {
             console.error(err);
-            setError("Failed to load archived services");
+            setError(errorText(err, "Failed to load archived services"));
         } finally {
             setLoading(false);
             setHasLoadedOnce(true);
@@ -96,7 +98,7 @@ export default function ArchivedServices() {
             loadArchived();
         } catch (err) {
             console.error(err);
-            alert("Could not delete — this service may still be referenced in customer carts or orders.");
+            toast.error(errorText(err, "Could not delete — this service may still be referenced in customer carts or orders."));
         }
     }, [loadArchived]);
 

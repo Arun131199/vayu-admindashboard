@@ -1,9 +1,13 @@
+import { errorText } from "../../utils/friendlyError";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { RefreshCw, TicketPercent } from "lucide-react";
 import type { ColumnDef } from "../../component/Table/tableTypes";
 import { defaultTableActionFeatures, type TableActionFeatures } from "../../utils/tableDataProps";
 import Table from "../../component/Table/Table";
 import api from "../../service/api";
+import { toast } from "sonner";
+import { useAuth } from "../../context/AuthContext";
+import { hasPermission } from "../../utils/permissions";
 
 
 export interface CouponUsageRow {
@@ -17,28 +21,48 @@ export interface CouponUsageRow {
 }
 
 export default function CouponUsageSection() {
+    const { permissions } = useAuth();
+    const canUpdate = hasPermission(permissions, "COUPONS", "UPDATE");
     const [rows, setRows] = useState<CouponUsageRow[]>([]);
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState("");
+    // Archiving only hides a coupon code from this report; the coupon itself keeps working.
+    const [viewMode, setViewMode] = useState<"live" | "archived">("live");
 
     const loadUsageStats = useCallback(async () => {
         setLoading(true);
         setError("");
         try {
-            const res = await api.get("/v1/coupons/admin/usage");
+            const res = await api.get("/v1/coupons/admin/usage", {
+                params: { archived: viewMode === "archived" },
+            });
             const list = res?.data?.data;
             setRows(Array.isArray(list) ? list : []);
         } catch (err: any) {
             setError(
-                err?.response?.data?.message ||
-                err?.message ||
-                "Unable to load coupon usage stats"
+                errorText(err, "Unable to load coupon usage stats")
             );
             setRows([]);
         } finally {
             setLoading(false);
         }
-    }, []);
+    }, [viewMode]);
+
+    const handleArchiveSelected = async (selected: CouponUsageRow[]) => {
+        await api.patch("/v1/coupons/admin/usage/archive", { codes: selected.map((r) => r.code) });
+        await loadUsageStats();
+    };
+
+    const handleRestore = async (row: CouponUsageRow) => {
+        if (!confirm(`Show "${row.code}" in the coupon usage report again?`)) return;
+        try {
+            await api.patch(`/v1/coupons/admin/usage/${encodeURIComponent(row.code)}/restore`);
+            toast.success(`Coupon "${row.code}" restored`);
+            await loadUsageStats();
+        } catch {
+            toast.error("Failed to restore coupon code");
+        }
+    };
 
     useEffect(() => {
         void loadUsageStats();
@@ -128,7 +152,7 @@ export default function CouponUsageSection() {
         showDateFilter: false,
         showEdit: false,
         showDelete: false,
-        showArchive: false,
+        showArchive: viewMode === "live" && canUpdate,
         showExport: false,
         showImport: false,
     };
@@ -138,12 +162,24 @@ export default function CouponUsageSection() {
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-gray-100 pb-3 dark:border-gray-800">
                 <div>
                     <h2 className="text-lg font-bold text-gray-900 dark:text-white">
-                        Coupon Usage
+                        {viewMode === "live" ? "Coupon Usage" : "Archived Coupons"}
                     </h2>
                     <p className="text-xs font-medium text-gray-500 dark:text-gray-400">
-                        Coupon usage count and user quota summary
+                        {viewMode === "live"
+                            ? "Coupon usage count and user quota summary"
+                            : "Hidden from the usage report — the coupons still work"}
                     </p>
                 </div>
+
+                {viewMode === "archived" && (
+                    <button
+                        type="button"
+                        onClick={() => setViewMode("live")}
+                        className="rounded-lg bg-gray-500 px-3.5 py-2 text-xs font-semibold text-white hover:bg-gray-600"
+                    >
+                        ← Back to Coupons
+                    </button>
+                )}
 
                 <button
                     type="button"
@@ -163,14 +199,26 @@ export default function CouponUsageSection() {
             )}
 
             <Table<CouponUsageRow>
+                key={viewMode}
                 data={rows}
                 columns={columns}
-                rowKey={(row: any) => row.code}
+                rowKey={(row: CouponUsageRow) => row.code}
                 mode="client"
                 loading={loading}
                 tableActionFeatures={tableFeatures}
-                showRowActions={false}
+                showRowActions={viewMode === "archived" && canUpdate}
                 onRefresh={() => void loadUsageStats()}
+                onArchiveSelected={viewMode === "live" && canUpdate ? handleArchiveSelected : undefined}
+                onShowArchive={() => setViewMode("archived")}
+                renderRowActions={viewMode === "archived" && canUpdate ? (row) => (
+                    <button
+                        type="button"
+                        onClick={() => handleRestore(row)}
+                        className="rounded-md bg-green-600 px-3 py-1 text-xs font-semibold text-white hover:bg-green-700"
+                    >
+                        Restore
+                    </button>
+                ) : undefined}
             />
         </section>
     );

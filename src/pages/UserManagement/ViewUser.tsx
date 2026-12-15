@@ -1,3 +1,4 @@
+import { reportLoadError, errorText } from "../../utils/friendlyError";
 import { useParams, useNavigate, useLocation } from "react-router-dom";
 import BreadCrump from "../../component/BreadCrump/BreadCrump";
 import { ArrowLeft, ChevronDown, PencilIcon, Shield, Trash2 } from "lucide-react";
@@ -7,7 +8,6 @@ import ConfirmationPopup from "../../component/Popup/ConfirmationPopup";
 import { getCompanyUserById, deleteCompanyUser, type CompanyUserRow } from "../../service/companyUserApi";
 import type { userData } from "./UserManagement";
 import { toast } from "sonner";
-import axios from "axios";
 import SkeletonBlock from "../../component/Skeleton/SkeletonBlock";
 import LoginHistoryTable from "../../component/UserManagement/LoginHistoryTable";
 
@@ -70,8 +70,7 @@ export default function ViewUser() {
         } catch (error: unknown) {
             setDeleting(false);
             setConfirmation(false);
-            const message = axios.isAxiosError(error) ? error.response?.data?.message : undefined;
-            toast.error(message || "Failed to delete user");
+            toast.error(errorText(error, "Failed to delete user"));
         }
     }
 
@@ -88,7 +87,7 @@ export default function ViewUser() {
                 const data = await getCompanyUserById(Number(id));
                 setUserRow(data);
             } catch (err) {
-                console.error("Failed to load user", err);
+                reportLoadError(err, "User details could not be loaded. Please refresh and try again");
             } finally {
                 setLoading(false);
             }

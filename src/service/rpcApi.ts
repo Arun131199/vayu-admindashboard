@@ -89,10 +89,41 @@ export const getRpcById = async (id: number): Promise<RpcEnquiryRow | null> => {
   return res.data?.data ?? null;
 };
 
-export const exportRpcEnquiries = async (exportType: "EXCEL" | "PDF" | "CSV") => {
+/** The uploaded documents of one enrollment. The files are private, so they come through the backend. */
+export const rpcDocuments = (row: RpcEnquiryRow) =>
+  [
+    { label: "10th Marksheet", type: "tenth-marksheet", url: row.tenthMarksheetUrl },
+    { label: "Aadhaar", type: "aadhaar", url: row.aadhaarCardUrl },
+    { label: "Passport", type: "passport", url: row.passportUrl },
+  ]
+    .filter((doc) => doc.url)
+    .map(({ label, type }) => ({
+      label,
+      load: async (signal: AbortSignal): Promise<Blob> =>
+        (await api.get(`v1/rpce-enroll/${row.id}/documents/${type}`, { responseType: "blob", signal })).data,
+    }));
+
+/** True when a document still opens for anyone who has its link. */
+export const hasPublicDocument = (row: RpcEnquiryRow) =>
+  [row.tenthMarksheetUrl, row.aadhaarCardUrl, row.passportUrl].some((url) => url?.includes("/raw/upload/"));
+
+export const makeRpcDocumentsPrivate = async () => {
+  const total = { changed: 0, failed: 0 };
+  let afterId = 0;
+  for (;;) {
+    const res = await api.post("v1/rpce-enroll/documents/make-private", null, { params: { afterId } });
+    const { changed, failed, lastId, done } = res.data.data;
+    total.changed += changed;
+    total.failed += failed;
+    if (done) return total;
+    afterId = lastId;
+  }
+};
+
+export const exportRpcEnquiries = async (exportType: "EXCEL" | "PDF" | "CSV", enrollmentIds?: string[]) => {
   const res = await api.post(
     "v1/rpce-enroll/export",
-    { exportType },
+    { exportType, enrollmentId: enrollmentIds && enrollmentIds.length > 0 ? enrollmentIds : undefined },
     { responseType: "blob" }
   );
   const extensionMap: Record<string, string> = { EXCEL: "xlsx", PDF: "pdf", CSV: "csv" };

@@ -1,3 +1,4 @@
+import { errorText, reportLoadError } from "../../../utils/friendlyError";
 import { ArrowLeft, AtSign, Phone } from "lucide-react";
 import BreadCrump from "../../../component/BreadCrump/BreadCrump";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
@@ -68,7 +69,7 @@ export default function AddStudent() {
     const [openSuccess, setOpenSuccess] = useState(false);
 
     useEffect(() => {
-        getAllCourses().then(setCourses).catch((e) => console.error("Failed to load courses", e));
+        getAllCourses().then(setCourses).catch((e) => reportLoadError(e, "Courses could not be loaded. Please refresh and try again"));
     }, []);
 
     useEffect(() => {
@@ -163,7 +164,7 @@ export default function AddStudent() {
             }
             setOpenSuccess(true);
         } catch (err: any) {
-            setApiError(err?.response?.data?.message || "Something went wrong. Please try again.");
+            setApiError(errorText(err, "Something went wrong. Please try again."));
         } finally {
             setSubmitting(false);
         }

@@ -1,6 +1,7 @@
 import api from "./api";
 
 export type EnrollmentStatus = "PENDING" | "REJECTED" | "UNDER_REVIEW" | "PAYMENT_APPROVED" | "PAYMENT_PENDING" | "ENROLLED" | "COMPLETED" | "DROPPED";
+export type RefundStatus = "NOT_APPLICABLE" | "PENDING" | "PROCESSED" | "FAILED";
 
 export interface ServiceEnrollmentRow {
   id: number;
@@ -26,6 +27,16 @@ export interface ServiceEnrollmentRow {
   status: EnrollmentStatus;
   createdAt: string;
   updatedAt: string;
+  cancelledAt?: string | null;
+  cancelledBy?: string | null;
+  cancelReasonCode?: string | null;
+  cancelReasonText?: string | null;
+  cancellationFee?: number | null;
+  refundAmount?: number | null;
+  refundStatus?: RefundStatus | null;
+  refundId?: string | null;
+  refundFailureReason?: string | null;
+  refundedAt?: string | null;
 }
 
 export const getAllServiceEnrollments = async (): Promise<ServiceEnrollmentRow[]> => {
@@ -43,10 +54,10 @@ export const updateServiceEnrollmentStatus = async (id: number, status: Enrollme
   return res.data;
 };
 
-export const exportServiceEnrollments = async (exportType: "EXCEL" | "PDF" | "CSV") => {
+export const exportServiceEnrollments = async (exportType: "EXCEL" | "PDF" | "CSV", enrollmentIds?: string[]) => {
   const res = await api.post(
     "v1/service-enrollments/export",
-    { exportType },
+    { exportType, enrollmentIds: enrollmentIds && enrollmentIds.length > 0 ? enrollmentIds : undefined },
     { responseType: "blob" }
   );
   const extensionMap: Record<string, string> = { EXCEL: "xlsx", PDF: "pdf", CSV: "csv" };
@@ -79,4 +90,20 @@ export const downloadServiceEnrollmentTemplate = async () => {
   link.click();
   link.remove();
   window.URL.revokeObjectURL(url);
+};
+
+export interface CancelResult {
+  bookingId: number;
+  bookingCode: string;
+  status: string;
+  cancellationFee: number | null;
+  refundAmount: number | null;
+  refundStatus: RefundStatus;
+  refundId: string | null;
+  message: string;
+}
+
+export const retryServiceRefund = async (id: number): Promise<CancelResult> => {
+  const res = await api.post(`v1/admin/service-enrollments/${id}/refund-retry`);
+  return res.data?.data;
 };

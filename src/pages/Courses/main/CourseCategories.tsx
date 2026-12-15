@@ -1,6 +1,8 @@
-import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { errorText } from "../../../utils/friendlyError";
+import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
 import {
+    ArrowUpDown,
     FolderPlus,
     Layers,
     Pencil,
@@ -11,11 +13,14 @@ import {
 } from "lucide-react";
 import BreadCrump from "../../../component/BreadCrump/BreadCrump";
 import Button from "../../../component/Buttons/Button";
+import CourseReorderBoard from "../../../component/dranAndDropBorad/CourseReorderBoard";
+import { toast } from "sonner";
 import {
     createCourseCategory,
     deleteCourseCategory,
     getAllCourseCategories,
     getCoursesByCategoryId,
+    reorderCourseCategories,
     updateCourseCategory,
     type CourseCategoryItem,
     type CourseRow,
@@ -40,6 +45,16 @@ export default function CourseCategories() {
     const [categoryCourses, setCategoryCourses] = useState<CourseRow[]>([]);
     const [coursesLoading, setCoursesLoading] = useState(false);
 
+    const [reordering, setReordering] = useState(false);
+    const reorderItems = useMemo(
+        () => categories.map((cat) => ({
+            id: cat.id,
+            courseName: cat.name,
+            courseStatus: `${cat.courseCount ?? 0} courses${cat.active === false ? " · inactive" : ""}`,
+        })),
+        [categories]
+    );
+
     // Create / Edit modal state
     const [modalOpen, setModalOpen] = useState(false);
     const [editingCategory, setEditingCategory] =
@@ -58,7 +73,7 @@ export default function CourseCategories() {
             setCategories(data);
         } catch (err) {
             console.error(err);
-            setError("Failed to load course categories");
+            setError(errorText(err, "Failed to load course categories"));
         } finally {
             setLoading(false);
         }
@@ -67,6 +82,17 @@ export default function CourseCategories() {
     useEffect(() => {
         loadCategories();
     }, [loadCategories]);
+
+    const handleSaveOrder = async (categoryIds: number[]) => {
+        try {
+            await reorderCourseCategories(categoryIds);
+            toast.success("Category order saved");
+            await loadCategories();
+        } catch (err) {
+            console.error(err);
+            toast.error(errorText(err, "Failed to save category order"));
+        }
+    };
 
     const handleSelectCategory = async (category: CourseCategoryItem) => {
         setSelectedCategory(category);
@@ -124,7 +150,7 @@ export default function CourseCategories() {
                 setSelectedCategory({ ...selectedCategory, ...payload });
             }
         } catch (err: any) {
-            alert(err?.response?.data?.message || "Failed to save category");
+            toast.error(errorText(err, "Failed to save category"));
         } finally {
             setSaving(false);
         }
@@ -135,7 +161,7 @@ export default function CourseCategories() {
         try {
             const res = await deleteCourseCategory(category.id);
             if (res?.success === false) {
-                alert(res.message || "Failed to delete category");
+                toast.error(res.message || "Failed to delete category");
                 return;
             }
             if (selectedCategory?.id === category.id) {
@@ -144,7 +170,7 @@ export default function CourseCategories() {
             }
             await loadCategories();
         } catch (err: any) {
-            alert(err?.response?.data?.message || "Failed to delete category");
+            toast.error(errorText(err, "Failed to delete category"));
         }
     };
 
@@ -186,6 +212,17 @@ export default function CourseCategories() {
                         varient="secondary"
                         onClick={() => navigate("/admin-dashboard/courses")}
                     />
+                    {canUpdate && (categories.length > 1 || reordering) && (
+                        <Button
+                            buttonText={reordering ? "Done" : "Reorder"}
+                            icon={ArrowUpDown}
+                            varient="secondary"
+                            onClick={() => {
+                                setSelectedCategory(null);
+                                setReordering((prev) => !prev);
+                            }}
+                        />
+                    )}
                     {canWrite && (
                         <Button
                             buttonText="Add Category"
@@ -219,6 +256,14 @@ export default function CourseCategories() {
                         </div>
                     )}
                 </div>
+            ) : reordering ? (
+                <CourseReorderBoard
+                    courses={reorderItems}
+                    onSaveOrder={handleSaveOrder}
+                    title="Reorder Course Categories"
+                    description="Drag categories to arrange their display order in the mobile app."
+                    emptyText="No course categories available."
+                />
             ) : (
                 <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
                     {categories.map((cat) => {

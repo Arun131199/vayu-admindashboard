@@ -1,3 +1,4 @@
+import { errorText } from "../../utils/friendlyError";
 import { Plus, Shield, Users, Users2, UserSquare2 } from "lucide-react";
 import BreadCrump from "../../component/BreadCrump/BreadCrump";
 import Button from "../../component/Buttons/Button";
@@ -7,7 +8,18 @@ import { useNavigate } from "react-router-dom";
 import Table from "../../component/Table/Table";
 import { defaultTableActionFeatures, type TableActionFeatures } from "../../utils/tableDataProps";
 import type { ColumnDef } from "../../component/Table/tableTypes";
-import { deleteCompanyUser, getAllCompanyUsers, type CompanyUserRow } from "../../service/companyUserApi";
+import {
+    archiveCompanyUser,
+    deleteCompanyUser,
+    downloadCompanyUserImportTemplate,
+    exportCompanyUsers,
+    getAllCompanyUsers,
+    importCompanyUsers,
+    type CompanyUserExportType,
+    getArchivedCompanyUsers,
+    restoreCompanyUser,
+    type CompanyUserRow,
+} from "../../service/companyUserApi";
 import { toast } from "sonner";
 import { useAuth } from "../../context/AuthContext";
 import { hasPermission } from "../../utils/permissions";
@@ -42,17 +54,45 @@ export default function UserManagement() {
     const navigate = useNavigate();
     const [companyUsers, setCompanyUsers] = useState<CompanyUserRow[]>([]);
     const [loading, setLoading] = useState(true);
-    const [_deleting, setDeleting] = useState(false);
+    const [viewMode, setViewMode] = useState<"live" | "archived">("live");
 
-    const loadUsers = async () => {
+    const loadUsers = async (mode: "live" | "archived" = viewMode) => {
         setLoading(true);
         try {
-            const data = await getAllCompanyUsers();
+            const data = mode === "live" ? await getAllCompanyUsers() : await getArchivedCompanyUsers();
             setCompanyUsers(data);
         } catch (err) {
-            toast.error(`Failed to load company users ${err}`);
+            toast.error(errorText(err, "Users could not be loaded. Please refresh and try again"));
         } finally {
             setLoading(false);
+        }
+    };
+
+    const handleArchiveSelected = async (rows: userData[]) => {
+        const results = await Promise.allSettled(rows.map((r) => archiveCompanyUser(parseInt(r.id))));
+        const failed = results.filter((r) => r.status === "rejected" || !r.value?.success);
+        if (failed.length > 0) {
+            const first = failed[0];
+            const reason = first.status === "fulfilled" ? first.value?.message : undefined;
+            await loadUsers("live");
+            const detail = reason ?? (first.status === "rejected" ? errorText(first.reason, "") : "");
+            throw new Error(`${failed.length} of ${rows.length} user(s) could not be archived. ${detail}`.trim());
+        }
+        await loadUsers("live");
+    };
+
+    const handleRestore = async (row: userData) => {
+        if (!confirm(`Restore "${row.name}"? Their login will be activated again.`)) return;
+        try {
+            const res = await restoreCompanyUser(parseInt(row.id));
+            if (res?.success) {
+                toast.success(`User "${row.name}" restored`);
+                await loadUsers("archived");
+            } else {
+                toast.error(res?.message || "Failed to restore user");
+            }
+        } catch {
+            toast.error("Failed to restore user");
         }
     };
 
@@ -88,11 +128,28 @@ export default function UserManagement() {
         ];
     }, [companyUsers]);
 
+    // Table passes the selected row keys (row.id); none selected = export all active users.
+    const handleExportFile = async (format: string, selectedIds: string[]) => {
+        await exportCompanyUsers(
+                format.toUpperCase() as CompanyUserExportType,
+                selectedIds.map(Number)
+            );
+    };
+
+    const handleImportFile = async (file: File) => {
+        const summary = await importCompanyUsers(file);
+        await loadUsers("live");
+        return summary;
+    };
+
     const tableActionFeatures: TableActionFeatures = {
         ...defaultTableActionFeatures,
+        showExport: true,
+        showImport: canWrite && viewMode === "live",
         showDateFilter: true,
-        showEdit: canUpdate,
+        showEdit: canUpdate && viewMode === "live",
         showDelete: canDelete,
+        showArchive: canUpdate && viewMode === "live",
     };
 
     const columns: ColumnDef<userData>[] = [
@@ -184,49 +241,53 @@ export default function UserManagement() {
         }
     ];
 
+    // The table shows the result popup, so a failure must reach it as an error.
     const deleteUsers = async (id: number) => {
-        setDeleting(true)
-        try {
-            const res = await deleteCompanyUser(id)
-            console.log(res)
-            setDeleting(false);
-            if (res?.success) {
-                toast.success(`Selected user deleted successfully`)
-                loadUsers();
-            } else {
-                toast.error(res?.message || "Failed to delete the user")
-            }
-        } catch (error: any) {
-            setLoading(false);
-            toast.error(error?.response?.data?.message || "Failed to delete users.Please Try Again")
-        }
-    }
+        await deleteCompanyUser(id);
+        await loadUsers();
+    };
 
     useEffect(() => {
-        loadUsers();
-    }, []);
+        loadUsers(viewMode);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [viewMode]);
     return (
         <main className="space-y-4">
             <section className="flex items-center justify-between">
                 <BreadCrump
-                    title="User Management"
-                    subtitles="Manage user accounts, roles, and permissions"
+                    title={viewMode === "live" ? "User Management" : "Archived Users"}
+                    subtitles={viewMode === "live"
+                        ? "Manage user accounts, roles, and permissions"
+                        : "Archived users cannot sign in — restore to re-activate them"}
                 />
-                {canWrite && <Button
-                    buttonText="Add New User"
-                    icon={Plus}
-                    onClick={() => navigate("../user_management/add_user")}
+                {viewMode === "live" && canWrite && <div className="flex items-center gap-2">
+                    <Button
+                        buttonText="Import Template"
+                        varient="secondary"
+                        onClick={() => downloadCompanyUserImportTemplate().catch(() => toast.error("Failed to download template"))}
+                    />
+                    <Button
+                        buttonText="Add New User"
+                        icon={Plus}
+                        onClick={() => navigate("../user_management/add_user")}
+                    />
+                </div>}
+                {viewMode === "archived" && <Button
+                    buttonText="Back to Users"
+                    varient="secondary"
+                    onClick={() => setViewMode("live")}
                 />}
             </section>
-            <section>
+            {viewMode === "live" && <section>
                 <StatusCard
                     data={statusData}
                     gridcount={4}
                     loading={loading}
                 />
-            </section>
+            </section>}
             <section>
                 <Table
+                    key={viewMode}
                     data={tableData}
                     rowKey={(row) => row.id}
                     columns={columns}
@@ -236,9 +297,27 @@ export default function UserManagement() {
                     tableActionFeatures={tableActionFeatures}
                     showRowActions={true}
                     onViewRow={(row) => navigate(`../user_management/view_user/${row.id}`, { state: row })}
-                    onEditRow={canUpdate ? (row) => navigate(`../user_management/edit_user/${row.id}`, { state: row }) : undefined}
-                    onRefresh={loadUsers}
+                    onEditRow={canUpdate && viewMode === "live" ? (row) => navigate(`../user_management/edit_user/${row.id}`, { state: row }) : undefined}
+                    onRefresh={() => loadUsers(viewMode)}
                     onDeleteRow={canDelete ? (row) => deleteUsers(parseInt(row.id)) : undefined}
+                    onArchiveSelected={canUpdate && viewMode === "live" ? handleArchiveSelected : undefined}
+                    onExportFile={handleExportFile}
+                    onImportFile={canWrite && viewMode === "live" ? handleImportFile : undefined}
+                    onShowArchive={() => setViewMode("archived")}
+                    renderRowActions={viewMode === "archived" ? (row) => (
+                        <div className="flex items-center gap-2">
+                            {canUpdate && <Button buttonText="Restore" varient="primary" onClick={() => handleRestore(row)} />}
+                            {canDelete && <Button
+                                buttonText="Delete Permanently"
+                                varient="danger"
+                                onClick={() => {
+                                    if (confirm(`Permanently delete "${row.name}"? This cannot be undone.`)) {
+                                        deleteUsers(parseInt(row.id));
+                                    }
+                                }}
+                            />}
+                        </div>
+                    ) : undefined}
                 />
             </section>
         </main>

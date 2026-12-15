@@ -12,7 +12,12 @@ export const getAllRoles = async (): Promise<RoleRow[]> => {
     return res.data?.data ?? [];
 };
 
-export const createRole = async (name: string, permissions: string[]) => {
+export const getArchivedRoles = async (): Promise<RoleRow[]> => {
+    const res = await api.get("admin/roles/archived");
+    return res.data?.data ?? [];
+};
+
+export const createRole =async (name: string, permissions: string[]) => {
     const res = await api.post("admin/roles", { name, permissions });
     return res.data;
 };

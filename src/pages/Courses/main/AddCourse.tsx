@@ -1,3 +1,4 @@
+import { reportLoadError } from "../../../utils/friendlyError";
 import {
     ArrowLeft,
     ChartBarStacked,
@@ -105,7 +106,7 @@ export default function AddCourse() {
                 const list = await getAllCourseCategories(false);
                 setCategories(list);
             } catch (err) {
-                console.error("Failed to load course categories", err);
+                reportLoadError(err, "Course categories could not be loaded. Please refresh and try again");
             }
         })();
     }, []);

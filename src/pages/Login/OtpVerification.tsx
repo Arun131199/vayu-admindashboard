@@ -1,3 +1,4 @@
+import { errorText } from "../../utils/friendlyError";
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { AlertCircle, CheckCircle, KeyRound } from "lucide-react";
@@ -48,7 +49,7 @@ export default function OtpVerification() {
                 setError("Invalid or expired OTP. Please try again");
             }
         } catch (err) {
-            setError("Verification failed. Please try again.");
+            setError(errorText(err, "Verification failed. Please try again."));
         } finally {
             setLoading(false);
         }
@@ -63,7 +64,7 @@ export default function OtpVerification() {
             setOtp("");
             setSuccess(false);
         } catch (err) {
-            setError("Failed to resend OTP. Please try again.");
+            setError(errorText(err, "Failed to resend OTP. Please try again."));
         } finally {
             setResending(false);
         }

@@ -1,3 +1,4 @@
+import { errorText } from "../../utils/friendlyError";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { ArrowLeft, FolderPlus, Trash2 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
@@ -46,7 +47,7 @@ export default function ServiceCategories() {
             setCategories(list);
         } catch (err) {
             console.error(err);
-            setError("Failed to load service categories");
+            setError(errorText(err, "Failed to load service categories"));
         } finally {
             setLoading(false);
         }
@@ -75,7 +76,7 @@ export default function ServiceCategories() {
             setImage(null);
             await loadCategories();
         } catch (err: any) {
-            setError(err?.response?.data?.message || "Failed to create category");
+            setError(errorText(err, "Failed to create category"));
         } finally {
             setSubmitting(false);
         }

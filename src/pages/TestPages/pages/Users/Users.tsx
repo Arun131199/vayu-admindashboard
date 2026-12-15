@@ -1,3 +1,4 @@
+import { reportLoadError } from "../../../../utils/friendlyError";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import Table from "../../../../component/Table/Table";
@@ -11,6 +12,8 @@ import {
     type Participant,
 } from "../../../../utils/examApi";
 import AttemptReviewModal from "./AttemptReviewModal";
+import { archiveRecords, getArchivedIds, restoreRecord } from "../../../../service/archiveApi";
+import { defaultTableActionFeatures } from "../../../../utils/tableDataProps";
 
 export type Users = Participant;
 
@@ -191,10 +194,62 @@ export default function Users() {
         getUsers();
     }, [getUsers]);
 
+    const [viewMode, setViewMode] = useState<"live" | "archived">("live");
+    const [archivedIds, setArchivedIds] = useState<Set<number>>(new Set());
+
+    const loadArchivedIds = useCallback(async () => {
+        try {
+            const ids = await getArchivedIds("TEST_PARTICIPANT");
+            setArchivedIds(new Set(ids));
+        } catch (error) {
+            reportLoadError(error, "Archived records could not be loaded. Please refresh and try again");
+        }
+    }, []);
+
+    useEffect(() => {
+        let active = true;
+        getArchivedIds("TEST_PARTICIPANT")
+            .then((ids) => { if (active) setArchivedIds(new Set(ids)); })
+            .catch((error) => reportLoadError(error, "Archived records could not be loaded. Please refresh and try again"));
+        return () => { active = false; };
+    }, []);
+
+    const visibleUsers = useMemo(
+        () => users.filter((u) => (viewMode === "archived") === archivedIds.has(u.id)),
+        [users, archivedIds, viewMode]
+    );
+
+    const handleArchiveSelected = async (rows: Users[]) => {
+        await archiveRecords("TEST_PARTICIPANT", rows.map((r) => r.id));
+        await loadArchivedIds();
+    };
+
+    const handleRestore = async (row: Users) => {
+        if (!confirm(`Restore "${row.userName}" back to the participants list?`)) return;
+        try {
+            await restoreRecord("TEST_PARTICIPANT", row.id);
+            toast.success("Participant restored");
+            await loadArchivedIds();
+        } catch (error) {
+            toast.error(getErrorMessage(error));
+        }
+    };
+
     return (
         <main className="flex flex-col gap-4">
             <div className="flex items-center justify-between">
-                <h1 className="text-xl font-semibold ">Users</h1>
+                <div className="flex items-center gap-3">
+                    <h1 className="text-xl font-semibold ">{viewMode === "live" ? "Users" : "Archived Users"}</h1>
+                    {viewMode === "archived" && (
+                        <button
+                            type="button"
+                            onClick={() => setViewMode("live")}
+                            className="rounded-lg bg-gray-500 px-3 py-1.5 text-sm font-medium text-white hover:bg-gray-600"
+                        >
+                            ← Back
+                        </button>
+                    )}
+                </div>
                 <select
                     value={selectedExamId ?? ""}
                     onChange={(e) => setSelectedExamId(e.target.value ? Number(e.target.value) : null)}
@@ -210,10 +265,29 @@ export default function Users() {
             </div>
             <div>
                 <Table<Users>
-                    data={users}
+                    key={viewMode}
+                    data={visibleUsers}
                     columns={liveColumns}
                     rowKey={(row) => String(row.id)}
-                    onRefresh={getUsers}
+                    onRefresh={async () => { await getUsers(); await loadArchivedIds(); }}
+                    tableActionFeatures={{
+                        ...defaultTableActionFeatures,
+                        showImport: false,
+                        showExport: false,
+                        showArchive: viewMode === "live",
+                    }}
+                    onArchiveSelected={viewMode === "live" ? handleArchiveSelected : undefined}
+                    onShowArchive={() => setViewMode("archived")}
+                    showRowActions={viewMode === "archived"}
+                    renderRowActions={viewMode === "archived" ? (row) => (
+                        <button
+                            type="button"
+                            onClick={() => handleRestore(row)}
+                            className="rounded-md bg-green-600 px-3 py-1 text-xs font-semibold text-white hover:bg-green-700"
+                        >
+                            Restore
+                        </button>
+                    ) : undefined}
                 />
             </div>
 

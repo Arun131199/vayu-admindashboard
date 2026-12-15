@@ -1,3 +1,5 @@
+import { errorText } from "../../utils/friendlyError";
+import { toast } from "sonner";
 import { useState, useEffect } from "react";
 import BreadCrump from "../../component/BreadCrump/BreadCrump";
 import ToggleButton from "../../component/Buttons/ToggleButton";
@@ -111,7 +113,8 @@ export default function NotificationSettings() {
             setSaveSuccess(true);
             setTimeout(() => setSaveSuccess(false), 3000);
         } catch (error) {
-            console.error("Error saving notification settings:", error);
+            console.error(error);
+            toast.error(errorText(error, "Settings could not be saved in this browser. Please try again"));
         }
     };
 

@@ -1,6 +1,8 @@
 import api from "./api";
 
-export type ArchiveLeadType = "PRODUCT" | "SERVICE" | "COURSE" | "RPC" | "APPOINTMENT" | "REPLACEMENT"|"REPAIR"|"BUSINESS";
+export type ArchiveLeadType =
+  | "PRODUCT" | "SERVICE" | "COURSE" | "RPC" | "APPOINTMENT" | "REPLACEMENT" | "REPAIR" | "BUSINESS"
+  | "NOTIFICATION" | "TEST_PARTICIPANT";
 
 export const archiveRecords = async (leadType: ArchiveLeadType, entityIds: number[]) => {
   const res = await api.patch(`v1/archive/${leadType}`, { entityIds });

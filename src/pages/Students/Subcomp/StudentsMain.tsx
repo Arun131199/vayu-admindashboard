@@ -1,3 +1,5 @@
+import { errorText } from "../../../utils/friendlyError";
+import { toast } from "sonner";
 import { useNavigate } from "react-router-dom";
 import BreadCrump from "../../../component/BreadCrump/BreadCrump";
 import Button from "../../../component/Buttons/Button";
@@ -18,7 +20,6 @@ import {
     type StudentRow,
 } from "../../../service/studentApi";
 import { useAuth } from "../../../context/AuthContext";
-import { toast } from "sonner";
 
 type TableProps<T> = {
     mode?: "client" | "server";
@@ -236,25 +237,26 @@ export default function StudentsMain() {
 
     // Archived view actions
     const handleRestore = useCallback(async (row: StudentRow) => {
-        if (!toast.warning(`Restore "${row.fullName}" back to active students?`)) return;
+        if (!confirm(`Restore "${row.fullName}" back to active students?`)) return;
         await restoreStudent(row.id);
         await loadRows("archived");
     }, [loadRows]);
 
     const handlePermanentDelete = useCallback(async (row: StudentRow) => {
-        if (!toast.warning(`Permanently delete "${row.fullName}"? This cannot be undone.`)) return;
+        if (!confirm(`Permanently delete "${row.fullName}"? This cannot be undone.`)) return;
         try {
             await permanentlyDeleteStudent(row.id);
             await loadRows("archived");
         } catch (err) {
             console.error(err);
-            alert("Could not delete — this student may still have linked records.");
+            toast.error(errorText(err, "Could not delete — this student may still have linked records."));
         }
     }, [loadRows]);
 
     const handleImportFile = useCallback(async (file: File) => {
-        await importStudents(file);
+        const result = await importStudents(file);
         await loadRows("live");
+        return result;
     }, [loadRows]);
 
     const handleExportFile = useCallback(async (format: string, selectedIds: string[]) => {
@@ -272,7 +274,7 @@ export default function StudentsMain() {
             setAllRows(data);
         } catch (err) {
             console.error(err);
-            setError("Failed to refresh students");
+            setError(errorText(err, "Failed to refresh students"));
         } finally {
             setLoading(false);
         }

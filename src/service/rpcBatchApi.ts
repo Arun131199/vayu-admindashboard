@@ -1,4 +1,4 @@
-import axios from "axios";
+import { errorText } from "../utils/friendlyError";
 import api from "./api";
 
 
@@ -48,13 +48,7 @@ export interface GenerateBatchResult {
 
 const BASE = "admin/rpc/batches";
 
-export const getErrorMessage = (err: unknown, fallback = "Something went wrong"): string => {
-  if (axios.isAxiosError(err)) {
-    const data = err.response?.data as { message?: string } | undefined;
-    return data?.message ?? err.message ?? fallback;
-  }
-  return fallback;
-};
+export const getErrorMessage = (err: unknown, fallback = "Something went wrong"): string => errorText(err, fallback);
 
 export const getRpcBatches = async (): Promise<RpcBatch[]> => {
   const res = await api.get(BASE);

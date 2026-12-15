@@ -1,3 +1,5 @@
+import { reportLoadError, errorText } from "../../utils/friendlyError";
+import { toast } from "sonner";
 import { useNavigate } from "react-router-dom";
 import BreadCrump from "../../component/BreadCrump/BreadCrump";
 import Button from "../../component/Buttons/Button";
@@ -90,7 +92,7 @@ export default function Service() {
             const data = await getServiceStats();
             setStats(data);
         } catch (err) {
-            console.error(err);
+            reportLoadError(err, "The summary counts could not be loaded. Please refresh and try again");
         } finally {
             setStatsLoading(false);
         }
@@ -261,14 +263,15 @@ export default function Service() {
             await loadRows("archived");
         } catch (err) {
             console.error(err);
-            alert("Could not delete — this service may still be referenced in customer carts or orders.");
+            toast.error(errorText(err, "Could not delete — this service may still be referenced in customer carts or orders."));
         }
     }, [loadRows]);
 
     const handleImportFile = useCallback(async (file: File) => {
-        await importServices(file);
+        const result = await importServices(file);
         await loadRows("live");
         await loadStats();
+        return result;
     }, [loadRows, loadStats]);
 
     const handleExportFile = useCallback(async (format: string, selectedIds: string[]) => {
@@ -287,7 +290,7 @@ export default function Service() {
             await new Promise((resolve) => setTimeout(resolve, 1000));
         } catch (err) {
             console.error(err);
-            setError("Failed to refresh services");
+            setError(errorText(err, "Failed to refresh services"));
         } finally {
             setLoading(false);
         }

@@ -1,12 +1,20 @@
+import { errorText } from "../../utils/friendlyError";
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Plus, Trash2, Pencil } from "lucide-react";
+import { Plus, Trash2, Pencil, RotateCcw } from "lucide-react";
 import BreadCrump from "../../component/BreadCrump/BreadCrump";
 import Button from "../../component/Buttons/Button";
 import Table from "../../component/Table/Table";
 import type { ColumnDef } from "../../component/Table/tableTypes";
 import { defaultTableActionFeatures, type TableActionFeatures } from "../../utils/tableDataProps";
-import { getAllRoles, deleteRole, type RoleRow } from "../../service/roleApi";
+import {
+    getAllRoles,
+    getArchivedRoles,
+    archiveRole,
+    restoreRole,
+    deleteRole,
+    type RoleRow,
+} from "../../service/roleApi";
 import { toast } from "sonner";
 import { useAuth } from "../../context/AuthContext";
 import { hasPermission } from "../../utils/permissions";
@@ -19,22 +27,24 @@ export default function Roles() {
     const navigate = useNavigate();
     const [roles, setRoles] = useState<RoleRow[]>([]);
     const [loading, setLoading] = useState(true);
+    const [viewMode, setViewMode] = useState<"live" | "archived">("live");
 
-    const loadRoles = async () => {
+    const loadRoles = async (mode: "live" | "archived" = viewMode) => {
         setLoading(true);
         try {
-            const data = await getAllRoles();
+            const data = mode === "live" ? await getAllRoles() : await getArchivedRoles();
             setRoles(data);
-        } catch (err: any) {
-            toast.error("Failed to load roles", err)
+        } catch {
+            toast.error(mode === "live" ? "Failed to load roles" : "Failed to load archived roles");
         } finally {
             setLoading(false);
         }
     };
 
     useEffect(() => {
-        loadRoles();
-    }, []);
+        loadRoles(viewMode);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [viewMode]);
 
     const tableActionFeatures: TableActionFeatures = {
         ...defaultTableActionFeatures,
@@ -42,7 +52,7 @@ export default function Roles() {
         showExport: false,
         showImport: false,
         showCustomButton: false,
-        showArchive: false,
+        showArchive: viewMode === "live" && canUpdate,
         showView: false,
         showDelete: false,
         showEdit: false,
@@ -118,10 +128,34 @@ export default function Roles() {
             if (res?.success) {
                 loadRoles();
             } else {
-                alert(res?.message || "Failed to delete role");
+                toast.error(res?.message || "Failed to delete role");
             }
         } catch (err: any) {
-            alert(err?.response?.data?.message || "Failed to delete role");
+            toast.error(errorText(err, "Failed to delete role"));
+        }
+    };
+
+    const handleArchiveSelected = async (selectedRows: RoleRow[]) => {
+        const results = await Promise.allSettled(selectedRows.map((row) => archiveRole(row.id)));
+        const failed = results.filter((r) => r.status === "rejected" || !r.value?.success).length;
+        await loadRoles("live");
+        if (failed > 0) {
+            throw new Error(`${failed} of ${selectedRows.length} role(s) could not be archived. A role that is in use cannot be archived`);
+        }
+    };
+
+    const handleRestore = async (row: RoleRow) => {
+        if (!confirm(`Restore "${row.name}" back to active roles?`)) return;
+        try {
+            const res = await restoreRole(row.id);
+            if (res?.success) {
+                toast.success(`Role "${row.name}" restored`);
+                loadRoles("archived");
+            } else {
+                toast.error(res?.message || "Failed to restore role");
+            }
+        } catch (err: unknown) {
+            toast.error(errorText(err, "Failed to restore role"));
         }
     };
 
@@ -130,12 +164,62 @@ export default function Roles() {
     return (
         <main className="space-y-4">
             <section className="flex items-center justify-between">
-                <BreadCrump title="Roles" subtitles="Manage reusable permission roles" />
-                {canWrite && <Button buttonText="Add New Role" icon={Plus} onClick={() => navigate("add_role")} />}
+                <BreadCrump
+                    title={viewMode === "live" ? "Roles" : "Archived Roles"}
+                    subtitles={
+                        viewMode === "live"
+                            ? "Manage reusable permission roles"
+                            : "Roles removed from active list — restore or delete permanently"
+                    }
+                />
+                {viewMode === "live" && canWrite && (
+                    <Button buttonText="Add New Role" icon={Plus} onClick={() => navigate("add_role")} />
+                )}
+                {viewMode === "archived" && (
+                    <Button buttonText="Back to Roles" varient="secondary" onClick={() => setViewMode("live")} />
+                )}
             </section>
 
             <section>
+                {viewMode === "archived" ? (
+                    <Table<RoleRow>
+                        key="archived"
+                        data={roles}
+                        columns={columns}
+                        rowKey={(row) => String(row.id)}
+                        mode="client"
+                        loading={loading}
+                        tableActionFeatures={tableActionFeatures}
+                        showRowActions={true}
+                        onRefresh={() => loadRoles("archived")}
+                        renderRowActions={(row) => (
+                            <div className="flex items-center justify-end gap-2">
+                                {canUpdate && (
+                                    <button
+                                        type="button"
+                                        onClick={() => handleRestore(row)}
+                                        className="rounded-md border border-green-200 bg-green-50 p-2 text-green-600 transition hover:bg-green-100"
+                                        title="Restore role"
+                                    >
+                                        <RotateCcw size={14} />
+                                    </button>
+                                )}
+                                {canDelete && (
+                                    <button
+                                        type="button"
+                                        onClick={() => handleDelete(row.id)}
+                                        className="rounded-md border border-red-200 bg-red-50 p-2 text-red-600 transition hover:bg-red-100"
+                                        title="Delete role permanently"
+                                    >
+                                        <Trash2 size={14} />
+                                    </button>
+                                )}
+                            </div>
+                        )}
+                    />
+                ) : (
                 <Table<RoleRow>
+                    key="live"
                     data={roles}
                     columns={columns}
                     rowKey={(row) => String(row.id)}
@@ -143,7 +227,9 @@ export default function Roles() {
                     loading={loading}
                     tableActionFeatures={tableActionFeatures}
                     showRowActions={true}
-                    onRefresh={loadRoles}
+                    onRefresh={() => loadRoles("live")}
+                    onArchiveSelected={canUpdate ? handleArchiveSelected : undefined}
+                    onShowArchive={() => setViewMode("archived")}
                     onViewRow={canUpdate ? (row) => navigate(`edit_role/${row.id}`, { state: row }) : undefined}
                     onEditRow={canUpdate ? (row) => navigate(`edit_role/${row.id}`, { state: row }) : undefined}
                     renderRowActions={(row) => (
@@ -168,6 +254,7 @@ export default function Roles() {
                         </div>
                     )}
                 />
+                )}
             </section>
         </main>
     );

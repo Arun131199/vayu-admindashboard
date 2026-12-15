@@ -1,3 +1,4 @@
+import { errorText } from "../utils/friendlyError";
 import api from "./api";
 
 export interface ProductCategory {
@@ -56,5 +57,5 @@ export const deleteProductCategory = async (id: number): Promise<void> => {
 /** axios error la irundhu backend message edukka. */
 export const apiError = (e: unknown, fallback = "Something went wrong") => {
   const err = e as { response?: { data?: { message?: string } } };
-  return err?.response?.data?.message || fallback;
+  return errorText(err, fallback);
 };

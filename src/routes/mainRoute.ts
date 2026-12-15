@@ -1,4 +1,5 @@
 import Dashboard from "../pages/Dashboard/Dashboard";
+import RouteError from "../pages/RouteError";
 import Login from "../pages/Login/Login";
 import OtpVerification from "../pages/Login/OtpVerification";
 import UserManagement from "../pages/UserManagement/UserManagement";
@@ -26,6 +27,7 @@ import PushNotifications from "../pages/PushNotifications/Notifications";
 import NotificationRules from "../pages/PushNotifications/NotificationRules";
 import MyAssignedTasks from "../pages/Tasks/MyAssignedTasks";
 import Jobs from "../pages/Jobs/Jobs";
+import JobCategories from "../pages/Jobs/JobCategories";
 import AdminRepairRequests from "../pages/Jobs/AdminRepairRequests";
 import AdminBusinessEnquiries from "../pages/Jobs/AdminBusinessEnquiries";
 import CouponUsageSection from "../pages/coupons/CouponUsageSection";
@@ -35,15 +37,18 @@ import Pilots from "../pages/Pilots/Pilots";
 const mainRoute = [
   {
     path: "/login",
-    Component: Login
+    Component: Login,
+    ErrorBoundary: RouteError
   },
   {
     path: "/verify-otp",
-    Component: OtpVerification
+    Component: OtpVerification,
+    ErrorBoundary: RouteError
   },
   {
     path: "/admin-dashboard",
     Component: ProtectedLayout,
+    ErrorBoundary: RouteError,
     children: [
         {
             index:true,
@@ -131,6 +136,10 @@ const mainRoute = [
           Component:Jobs
         },
         {
+          path:"job-categories",
+          Component:JobCategories
+        },
+        {
           path:"drone-repair-requests",
           Component:AdminRepairRequests
         },
@@ -148,6 +157,10 @@ const mainRoute = [
         }
         
     ],
+  },
+  {
+    path: "*",
+    Component: RouteError,
   },
   {
     path: "/",

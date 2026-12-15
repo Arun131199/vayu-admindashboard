@@ -1,4 +1,4 @@
-import axios from "axios";
+import { errorText } from "../utils/friendlyError";
 import api from "./api";
 
 export type CourseSlotStatus = "AVAILABLE" | "FULL";
@@ -59,13 +59,7 @@ export interface GenerateCourseBatchResult {
 
 const BASE = "admin/course-batches";
 
-export const getCourseBatchErrorMessage = (err: unknown, fallback = "Something went wrong"): string => {
-    if (axios.isAxiosError(err)) {
-        const data = err.response?.data as { message?: string } | undefined;
-        return data?.message ?? err.message ?? fallback;
-    }
-    return fallback;
-};
+export const getCourseBatchErrorMessage = (err: unknown, fallback = "Something went wrong"): string => errorText(err, fallback);
 
 export const getCourseBatches = async (courseId?: number): Promise<CourseBatch[]> => {
     const res = await api.get(BASE, { params: courseId ? { courseId } : undefined });

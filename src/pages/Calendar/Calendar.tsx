@@ -1,3 +1,4 @@
+import { errorText } from "../../utils/friendlyError";
 import { useEffect, useMemo, useState } from "react";
 import {
     CalendarDays,
@@ -149,7 +150,7 @@ export default function Calendar() {
             setEvents(next);
         } catch (error) {
             console.error(error);
-            toast.error("Unable to load calendar events");
+            toast.error(errorText(error, "Unable to load calendar events"));
         } finally {
             setLoading(false);
         }

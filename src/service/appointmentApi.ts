@@ -38,5 +38,13 @@ export const exportAppointments = async (exportType: "EXCEL" | "CSV" | "PDF") =>
     params: { exportType },
     responseType: "blob",
   });
-  return res.data;
+  const extensionMap: Record<string, string> = { EXCEL: "xlsx", PDF: "pdf", CSV: "csv" };
+  const url = window.URL.createObjectURL(new Blob([res.data]));
+  const link = document.createElement("a");
+  link.href = url;
+  link.setAttribute("download", `appointments.${extensionMap[exportType]}`);
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  window.URL.revokeObjectURL(url);
 };

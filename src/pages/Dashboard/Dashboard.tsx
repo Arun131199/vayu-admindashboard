@@ -1,3 +1,4 @@
+import { reportLoadError } from "../../utils/friendlyError";
 import { useEffect, useState } from "react";
 import DashboardCard from "../../component/Cards/DashboardCard";
 import StatusCard from "../../component/Cards/StatusCard";
@@ -18,7 +19,7 @@ export default function Dashboard() {
                 const data = await getDashboardOverview();
                 setOverview(data);
             } catch (err) {
-                console.error("Failed to load dashboard", err);
+                reportLoadError(err, "Dashboard could not be loaded. Please refresh and try again");
             } finally {
                 setLoading(false);
             }

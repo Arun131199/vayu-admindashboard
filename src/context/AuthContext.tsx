@@ -1,3 +1,4 @@
+import { errorText } from "../utils/friendlyError";
 import { createContext, useContext, useState, useEffect } from "react";
 import type { ReactNode } from "react";
 import api from "../service/api";
@@ -104,7 +105,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       toast.error(result.message || "Invalid email or password");
       return null;
     } catch (error) {
-      toast.error("Invalid email or password");
+      toast.error(errorText(error, "Invalid email or password"));
       console.error(error);
       return null;
     }
@@ -129,7 +130,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       toast.error(result.message || "Invalid or expired code");
       return null;
     } catch (error) {
-      toast.error("Invalid or expired code");
+      toast.error(errorText(error, "Invalid or expired code"));
       console.error(error);
       return null;
     }
@@ -139,7 +140,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     try {
       await api.post("admin/auth/logout");
     } catch (err) {
-      toast.error(`Logout call failed ${err}`);
+      // The local session is cleared below either way, so the admin is logged out regardless.
+      console.error("Logout call failed", err);
     }
 
     setUser(null);

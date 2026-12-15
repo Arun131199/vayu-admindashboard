@@ -1,3 +1,5 @@
+import { reportLoadError, errorText } from "../../../utils/friendlyError";
+import { toast } from "sonner";
 import { useNavigate } from "react-router-dom";
 import BreadCrump from "../../../component/BreadCrump/BreadCrump";
 import Button from "../../../component/Buttons/Button";
@@ -102,7 +104,7 @@ export default function ProjectMain() {
             const data = await getProjectStats();
             setStats(data);
         } catch (err) {
-            console.error(err);
+            reportLoadError(err, "The summary counts could not be loaded. Please refresh and try again");
         } finally {
             setStatsLoading(false);
         }
@@ -281,14 +283,15 @@ export default function ProjectMain() {
             await loadRows("archived");
         } catch (err) {
             console.error(err);
-            alert("Could not delete this project.");
+            toast.error(errorText(err, "Could not delete this project."));
         }
     }, [loadRows]);
 
     const handleImportFile = useCallback(async (file: File) => {
-        await importProjects(file);
+        const result = await importProjects(file);
         await loadRows("live");
         await loadStats();
+        return result;
     }, [loadRows, loadStats]);
 
     const handleExportFile = useCallback(async (format: string, selectedIds: string[]) => {
@@ -306,7 +309,7 @@ export default function ProjectMain() {
             setAllRows(data);
         } catch (err) {
             console.error(err);
-            setError("Failed to refresh projects");
+            setError(errorText(err, "Failed to refresh projects"));
         } finally {
             setLoading(false);
         }

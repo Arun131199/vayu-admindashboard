@@ -1,3 +1,4 @@
+import { reportLoadError, errorText } from "../../../utils/friendlyError";
 import { ArrowLeft, GraduationCap, Image, SquareStack, Tag, Text } from "lucide-react";
 import { useEffect, useState, type ChangeEvent, type FormEvent } from "react";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
@@ -48,7 +49,7 @@ export default function AddServices() {
     useEffect(() => {
         getActiveServiceCategories()
             .then((list) => setCategories(list))
-            .catch((err) => console.error("Failed to load categories:", err));
+            .catch((err) => reportLoadError(err, "Categories could not be loaded. Please refresh and try again"));
     }, []);
 
     const handleOnchange = (
@@ -92,7 +93,7 @@ export default function AddServices() {
             navigate(-1);
         } catch (err) {
             console.error(err);
-            setError("Failed to save service. Please check the fields and try again.");
+            setError(errorText(err, "Failed to save service. Please check the fields and try again."));
         } finally {
             setSubmitting(false);
         }

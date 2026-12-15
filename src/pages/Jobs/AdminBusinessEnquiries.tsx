@@ -1,3 +1,4 @@
+import { reportLoadError } from "../../utils/friendlyError";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {  Eye, Trash2 } from "lucide-react";
 import { toast } from "sonner";
@@ -7,6 +8,7 @@ import type { ColumnDef } from "../../component/Table/tableTypes";
 import Table from "../../component/Table/Table";
 import Modal from "../../component/Table/Modal";
 import { hasPermission } from "../../utils/permissions";
+import { archiveRecords, getArchivedIds, restoreRecord } from "../../service/archiveApi";
 
 
 export type BusinessEnquiryStatus =
@@ -72,6 +74,43 @@ export default function AdminBusinessEnquiries() {
         loadEnquiries();
     }, [loadEnquiries]);
 
+    const [viewMode, setViewMode] = useState<"live" | "archived">("live");
+    const [archivedIds, setArchivedIds] = useState<Set<number>>(new Set());
+
+    const loadArchivedIds = useCallback(async () => {
+        try {
+            const ids = await getArchivedIds("BUSINESS");
+            setArchivedIds(new Set(ids));
+        } catch (err) {
+            reportLoadError(err, "Archived enquiries could not be loaded. Please refresh and try again");
+        }
+    }, []);
+
+    useEffect(() => {
+        loadArchivedIds();
+    }, [loadArchivedIds]);
+
+    const handleArchiveSelected = async (rows: BusinessEnquiryItem[]) => {
+        await archiveRecords("BUSINESS", rows.map((r) => r.id));
+        await loadArchivedIds();
+    };
+
+    const handleRestore = async (row: BusinessEnquiryItem) => {
+        if (!confirm("Restore this business enquiry back to active enquiries?")) return;
+        try {
+            await restoreRecord("BUSINESS", row.id);
+            toast.success("Business enquiry restored");
+            await loadArchivedIds();
+        } catch (err) {
+            toast.error(getErrorMessage(err));
+        }
+    };
+
+    const visibleEnquiries = useMemo(
+        () => enquiries.filter((e) => (viewMode === "archived") === archivedIds.has(e.id)),
+        [enquiries, archivedIds, viewMode]
+    );
+
     const handleSaveUpdate = async (e: React.FormEvent) => {
         e.preventDefault();
         if (!editingEnquiry) return;
@@ -108,7 +147,7 @@ export default function AdminBusinessEnquiries() {
             const list = await request<CompanyUserOption[]>("/admin/business-enquiries/assignees");
             setCompanyUsers(list ?? []);
         } catch (err) {
-            console.error("Failed to load company users:", err);
+            reportLoadError(err, "Staff list could not be loaded. Please refresh and try again");
         }
     }, []);
 
@@ -223,22 +262,37 @@ export default function AdminBusinessEnquiries() {
 
     return (
         <main className="space-y-6">
+            {viewMode === "archived" && (
+                <div className="flex items-center justify-between">
+                    <h2 className="text-lg font-semibold text-gray-900 dark:text-white">Archived Business Requests</h2>
+                    <button
+                        type="button"
+                        onClick={() => setViewMode("live")}
+                        className="rounded-lg bg-gray-500 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-gray-600"
+                    >
+                        ← Back to Active
+                    </button>
+                </div>
+            )}
             <section>
                 <Table<BusinessEnquiryItem>
+                    key={viewMode}
                     mode="client"
-                    data={enquiries}
+                    data={visibleEnquiries}
                     columns={columns}
                     rowKey={(row) => String(row.id)}
                     dateFilterAccessor="createdAt"
                     loading={loading}
-                    onRefresh={loadEnquiries}
-                    onDeleteRow={canDelete ? handleDeleteRow : undefined}
+                    onRefresh={async () => { await loadEnquiries(); await loadArchivedIds(); }}
+                    onDeleteRow={canDelete && viewMode === "live" ? handleDeleteRow : undefined}
                     showRowActions
                     tableActionFeatures={{
                         showImport: false,
                         showExport: false,
-                        showArchive: false,
+                        showArchive: viewMode === "live" && canUpdate,
                     }}
+                    onArchiveSelected={viewMode === "live" && canUpdate ? handleArchiveSelected : undefined}
+                    onShowArchive={() => setViewMode("archived")}
                     renderRowActions={(row) => (
                         <div className="flex items-center gap-2">
                             <button
@@ -249,7 +303,14 @@ export default function AdminBusinessEnquiries() {
                                 <Eye size={14} />
                                 View
                             </button>
-                            {canUpdate && <button
+                            {viewMode === "archived" && canUpdate && <button
+                                type="button"
+                                onClick={() => handleRestore(row)}
+                                className="rounded-lg bg-green-500 px-2.5 py-1.5 text-xs font-semibold text-white hover:bg-green-600"
+                            >
+                                Restore
+                            </button>}
+                            {viewMode === "live" && canUpdate && <button
                                 type="button"
                                 onClick={() => openEditModal(row)}
                                 className="rounded-lg bg-amber-500 px-2.5 py-1.5 text-xs font-semibold text-white hover:bg-amber-600"

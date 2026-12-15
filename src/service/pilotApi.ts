@@ -205,3 +205,96 @@ export const reviewPilotUin = async (id: number, status: "VERIFIED" | "REJECTED"
   const res = await api.patch(`/v1/admin/pilots/${id}/uin`, { status, note });
   return res.data?.data;
 };
+
+// ---------------- Pilot payouts (RazorpayX weekly) ----------------
+
+export type PayoutMethod = "BANK" | "UPI";
+export type PayoutAccountStatus = "PENDING_REVIEW" | "VERIFIED" | "REJECTED";
+export type PayoutStatus = "PROCESSING" | "PAID" | "FAILED" | "REVERSED";
+
+export interface AdminPayoutAccount {
+  pilotId: number;
+  method: PayoutMethod;
+  accountHolderName: string | null;
+  accountNumber: string | null;
+  ifsc: string | null;
+  upiId: string | null;
+  pan: string | null;
+  status: PayoutAccountStatus;
+  note: string | null;
+  linkedToRazorpay: boolean;
+  submittedAt: string | null;
+  verifiedAt: string | null;
+}
+
+export interface AdminPayoutItem {
+  id: number;
+  pilotId: number;
+  pilotName: string;
+  pilotMobile: string | null;
+  amount: number;
+  jobCount: number;
+  status: PayoutStatus;
+  destination: string | null;
+  rzpPayoutId: string | null;
+  utr: string | null;
+  failureReason: string | null;
+  runType: string | null;
+  createdAt: string;
+  paidAt: string | null;
+}
+
+export interface AdminDueItem {
+  pilotId: number;
+  pilotName: string;
+  pilotMobile: string | null;
+  unpaidAmount: number;
+  unpaidJobs: number;
+  accountStatus: PayoutAccountStatus | null;
+  payable: boolean;
+}
+
+export interface AdminPayoutBoard {
+  razorpayxEnabled: boolean;
+  nextRunAt: string;
+  due: AdminDueItem[];
+  payouts: AdminPayoutItem[];
+  pendingAccounts: AdminPayoutAccount[];
+}
+
+export interface PayoutRunResult {
+  paidPilots: number;
+  skippedPilots: number;
+  failedPilots: number;
+  totalAmount: number;
+  messages: string[];
+}
+
+export const getPilotPayoutAccount = async (pilotId: number): Promise<AdminPayoutAccount | null> => {
+  const res = await api.get(`/v1/admin/pilots/${pilotId}/payout-account`);
+  return res.data?.data ?? null;
+};
+
+export const reviewPilotPayoutAccount = async (
+  pilotId: number,
+  status: "VERIFIED" | "REJECTED",
+  note?: string
+): Promise<AdminPayoutAccount> => {
+  const res = await api.patch(`/v1/admin/pilots/${pilotId}/payout-account`, { status, note });
+  return res.data?.data;
+};
+
+export const getPilotPayoutBoard = async (status?: PayoutStatus): Promise<AdminPayoutBoard> => {
+  const res = await api.get("/v1/admin/pilot-payouts", { params: status ? { status } : {} });
+  return res.data?.data;
+};
+
+export const runPilotPayouts = async (pilotId?: number): Promise<PayoutRunResult> => {
+  const res = await api.post("/v1/admin/pilot-payouts/run", null, { params: pilotId ? { pilotId } : {} });
+  return res.data?.data;
+};
+
+export const syncPilotPayout = async (payoutId: number): Promise<AdminPayoutBoard> => {
+  const res = await api.post(`/v1/admin/pilot-payouts/${payoutId}/sync`);
+  return res.data?.data;
+};

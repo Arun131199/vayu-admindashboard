@@ -1,5 +1,5 @@
+import { errorText } from "../utils/friendlyError";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import axios from "axios";
 import { Link } from "react-router-dom";
 import { RefreshCw, CalendarRange } from "lucide-react";
 import Table from "../component/Table/Table";
@@ -65,13 +65,7 @@ export default function CourseEnrollmentManagement() {
 
             setRows(Array.isArray(result) ? result : []);
         } catch (err: unknown) {
-            const message = axios.isAxiosError(err)
-                ? err.response?.data?.message || err.message
-                : err instanceof Error
-                    ? err.message
-                    : "Unable to load data";
-
-            setError(message);
+            setError(errorText(err, "Unable to load data"));
             setRows([]);
         } finally {
             setLoading(false);

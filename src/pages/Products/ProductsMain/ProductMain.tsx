@@ -1,3 +1,4 @@
+import { reportLoadError } from "../../../utils/friendlyError";
 import { Plus, Search, ShoppingCart, Calculator, Package, AlertTriangle, TrendingDown, Tags } from "lucide-react";
 import Button from "../../../component/Buttons/Button";
 import ProductCard from "../../../component/Cards/ProductCard";
@@ -78,7 +79,7 @@ export default function ProductsMain() {
             const data = await getProductStats();
             setStats(data);
         } catch (err) {
-            console.error(err);
+            reportLoadError(err, "The summary counts could not be loaded. Please refresh and try again");
         } finally {
             setStatsLoading(false);
         }

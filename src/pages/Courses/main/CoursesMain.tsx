@@ -1,3 +1,4 @@
+import { reportLoadError } from "../../../utils/friendlyError";
 import {
     BookmarkCheck,
     Calculator,
@@ -123,7 +124,7 @@ export default function CoursesMain() {
             const list = await getAllCourseCategories(false);
             setCategories(list);
         } catch (err) {
-            console.error(err);
+            reportLoadError(err, "Categories could not be loaded. Please refresh and try again");
         }
     }, []);
 
@@ -133,7 +134,7 @@ export default function CoursesMain() {
             const data = await getCourseStats();
             setStats(data);
         } catch (err) {
-            console.error(err);
+            reportLoadError(err, "The summary counts could not be loaded. Please refresh and try again");
         } finally {
             setStatsLoading(false);
         }
@@ -385,9 +386,10 @@ export default function CoursesMain() {
 
     const handleImportFile = useCallback(
         async (file: File) => {
-            await importCourses(file);
+            const result = await importCourses(file);
             await loadCourses("live");
             await loadStats();
+        return result;
         },
         [loadCourses, loadStats]
     );

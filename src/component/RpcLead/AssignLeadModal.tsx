@@ -1,3 +1,4 @@
+import { errorText } from "../../utils/friendlyError";
 import { useEffect, useState } from "react";
 import Modal from "../Table/Modal";
 import { getAllCompanyUsers, type CompanyUserRow } from "../../service/companyUserApi";
@@ -43,7 +44,7 @@ export default function AssignLeadModal({ open, rpcId, currentAssigneeId, onClos
             toast.success("The lead is asigned successfully to the selected member")
             onClose();
         } catch (err: any) {
-            setError(err?.response?.data?.message ?? "Failed to assign lead");
+            setError(errorText(err, "Failed to assign lead"));
         } finally {
             setSubmitting(false);
         }

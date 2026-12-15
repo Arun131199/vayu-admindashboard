@@ -1,20 +1,19 @@
+import { reportLoadError } from "../../utils/friendlyError";
 import { useNavigate, useParams, useLocation } from "react-router-dom";
+import DocumentLinks from "../../component/DocumentLinks";
 import BreadCrump from "../../component/BreadCrump/BreadCrump";
 import { ArrowLeft, Mail, Phone, Calendar, User, MessageSquare, MapPin, Package, GraduationCap, IdCard, RefreshCw, UserCheck, CreditCard } from "lucide-react";
 import { useEffect, useState } from "react";
 import { getOrderById, type OrderRow } from "../../service/orderApi";
 import { getServiceEnrollmentById, type ServiceEnrollmentRow } from "../../service/serviceEnrollmentApi";
 import { getCourseEnrollmentById, type CourseEnrollmentRow } from "../../service/courseEnrollmentApi";
-import { getRpcById, type RpcEnquiryRow } from "../../service/rpcApi";
+import { getRpcById, rpcDocuments, type RpcEnquiryRow } from "../../service/rpcApi";
 import { type OrderReplacementRow } from "../../service/replacementApi";
 import { getAppointmentById, type AppointmentRow } from "../../service/appointmentApi";
 import { type LeadType } from "../../service/leadApi";
-
-// RPC uses its own dedicated assign/remarks flow (separate backend endpoints)
+import ServiceCancelPanel from "../../component/Booking/ServiceCancelPanel";
 import RpcAssignLeadModal from "../../component/RpcLead/AssignLeadModal";
 import RpcRemarksPanel from "../../component/RpcLead/RemarksPanel";
-
-// Product/Service/Course/Appointment/Replacement use the generic lead-assignment flow
 import GenericAssignLeadModal from "../../component/LeadAssignment/AssignLeadModal";
 import GenericRemarksPanel from "../../component/LeadAssignment/RemarksPanel";
 
@@ -91,7 +90,7 @@ export default function ViewBookingEnquiry() {
 
             if (fresh) setData(fresh);
         } catch (err) {
-            console.error("Failed to fetch latest booking data", err);
+            reportLoadError(err, "Booking details could not be loaded. Please refresh and try again");
         } finally {
             setLoading(false);
         }
@@ -142,7 +141,7 @@ export default function ViewBookingEnquiry() {
             </main>
         );
     }
-    
+
     const TypeIcon = typeIcon[type];
     const status = (data as any).status ?? (data as any).orderStatus;
     const rpcData = type === "rpc" ? (data as RpcEnquiryRow) : null;
@@ -207,6 +206,7 @@ export default function ViewBookingEnquiry() {
                     />
                     <Field icon={CreditCard} label="Payment Status" value={s.paymentStatus || "N/A"} />
                     <Field icon={CreditCard} label="Payment Reference" value={s.paymentReference || "N/A"} />
+                    <ServiceCancelPanel booking={s} />
                     {s.additionalNotes && (
                         <div className="md:col-span-2">
                             <label className="text-sm font-semibold text-gray-600 dark:text-gray-400">Message</label>
@@ -307,6 +307,12 @@ export default function ViewBookingEnquiry() {
                     label="Assigned To"
                     value={r.assignedTo ? `${r.assignedTo.name} (${r.assignedTo.email})` : "Unassigned"}
                 />
+                {rpcDocuments(r).length > 0 && (
+                    <div className="space-y-2">
+                        <label className="text-sm font-semibold text-gray-600 dark:text-gray-400">Documents</label>
+                        <DocumentLinks documents={rpcDocuments(r)} />
+                    </div>
+                )}
                 {r.adminNotes && (
                     <div className="md:col-span-2">
                         <label className="text-sm font-semibold text-gray-600 dark:text-gray-400">Admin Notes</label>

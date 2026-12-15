@@ -1,3 +1,4 @@
+import { errorText } from "../../utils/friendlyError";
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 import { Briefcase, CalendarClock, CheckCircle2, Plane, RefreshCw, ShieldCheck, Star, XCircle } from "lucide-react";
@@ -31,7 +32,7 @@ const dt = (s: string | null | undefined) => (s ? new Date(s).toLocaleString() :
 
 function errorMessage(e: unknown, fallback: string) {
     const err = e as { response?: { data?: { message?: string } }; message?: string };
-    return err?.response?.data?.message || err?.message || fallback;
+    return errorText(err, fallback);
 }
 
 function Badge({ pair }: { pair: [string, string] }) {

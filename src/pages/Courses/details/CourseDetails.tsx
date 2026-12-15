@@ -1,3 +1,4 @@
+import { errorText } from "../../../utils/friendlyError";
 import { ArrowLeft, CalendarDays, Clock3, IndianRupee, Users } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
@@ -22,7 +23,7 @@ export default function CourseDetails() {
                 setCourse(data);
             } catch (err) {
                 console.error(err);
-                setError("Failed to load course");
+                setError(errorText(err, "Failed to load course"));
             } finally {
                 setLoading(false);
             }

@@ -102,7 +102,7 @@ export default function ConfirmationPopup({
     children,
     size = "md",
     position = "center",
-    zIndex = 50,
+    zIndex = 110, // above Modal (z-100)
     closeOnClickOutside = true,
     closeOnEscape = true,
     showProgressBar = false,
@@ -253,7 +253,7 @@ export default function ConfirmationPopup({
                                             <Dialog.Title as="h2" className="text-lg font-semibold text-gray-900 dark:text-white">
                                                 {title}
                                             </Dialog.Title>
-                                            <Dialog.Description as="p" className="text-sm leading-relaxed text-gray-600 dark:text-gray-300">
+                                            <Dialog.Description as="p" className="whitespace-pre-line wrap-break-word text-sm leading-relaxed text-gray-600 dark:text-gray-300">
                                                 {message}
                                             </Dialog.Description>
                                         </div>
@@ -302,7 +302,7 @@ export default function ConfirmationPopup({
                                         className={`cursor-pointer inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold transition-all focus:outline-none focus:ring-2 focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 ${styles.confirmButton}`}
                                     >
                                         {loading && <Loader2 size={16} className="animate-spin" />}
-                                        {loading ? "Saving..." : confirmButtonText}
+                                        {loading ? "Please wait..." : confirmButtonText}
                                     </button>
                                 </div>
                             </div>

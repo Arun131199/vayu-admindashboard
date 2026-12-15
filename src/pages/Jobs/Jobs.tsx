@@ -7,6 +7,7 @@ import type { ColumnDef } from "../../component/Table/tableTypes";
 import Table from "../../component/Table/Table";
 import Modal from "../../component/Table/Modal";
 import { hasPermission } from "../../utils/permissions";
+import { getJobCategories, type JobCategory } from "../../service/jobCategoryApi";
 
 
 export type EmploymentType = "FULL_TIME" | "PART_TIME" | "INTERNSHIP" | "CONTRACT";
@@ -30,6 +31,8 @@ export type JobPostingItem = {
     postedBy: string | null;
     createdAt: string;
     applicantCount: number;
+    categoryId: number | null;
+    categoryName: string | null;
 };
 
 export type JobApplicationItem = {
@@ -76,6 +79,8 @@ export default function Jobs() {
     const [applicationDeadline, setApplicationDeadline] = useState("");
     const [description, setDescription] = useState("");
     const [requirements, setRequirements] = useState("");
+    const [categories, setCategories] = useState<JobCategory[]>([]);
+    const [categoryId, setCategoryId] = useState("");
 
     // Job details modal state
     const [viewingJob, setViewingJob] = useState<JobPostingItem | null>(null);
@@ -94,17 +99,40 @@ export default function Jobs() {
     const [extraNotes, setExtraNotes] = useState("");
     const [sendingMail, setSendingMail] = useState(false);
 
+    const [viewMode, setViewMode] = useState<"live" | "archived">("live");
+
     const loadJobs = useCallback(async () => {
         setLoading(true);
         try {
-            const list = await request<JobPostingItem[]>("/admin/jobs");
+            const list = await request<JobPostingItem[]>(viewMode === "live" ? "/admin/jobs" : "/admin/jobs/archived");
             setJobs(list ?? []);
         } catch (err) {
             toast.error(getErrorMessage(err));
         } finally {
             setLoading(false);
         }
-    }, []);
+    }, [viewMode]);
+
+    // Archiving closes the job, so it disappears from the public job list too.
+    const handleArchiveSelected = async (rows: JobPostingItem[]) => {
+        const results = await Promise.allSettled(
+            rows.map((row) => request<JobPostingItem>(`/admin/jobs/${row.id}/archive`, { method: "PATCH" }))
+        );
+        const failed = results.filter((r) => r.status === "rejected").length;
+        await loadJobs();
+        if (failed > 0) throw new Error(`${failed} of ${rows.length} job(s) could not be archived. Please try again`);
+    };
+
+    const handleRestoreJob = async (row: JobPostingItem) => {
+        if (!confirm(`Restore "${row.title}"? It stays closed until you reopen it.`)) return;
+        try {
+            await request<JobPostingItem>(`/admin/jobs/${row.id}/restore`, { method: "PATCH" });
+            toast.success("Job restored");
+            await loadJobs();
+        } catch (err) {
+            toast.error(getErrorMessage(err));
+        }
+    };
 
     const openInterviewMailModal = (app: JobApplicationItem) => {
         setMailTargetApp(app);
@@ -120,10 +148,33 @@ export default function Jobs() {
         loadJobs();
     }, [loadJobs]);
 
+    useEffect(() => {
+        getJobCategories()
+            .then((list) => setCategories(list ?? []))
+            .catch((err) => toast.error(getErrorMessage(err)));
+    }, []);
+
+    const handleCategoryChange = async (job: JobPostingItem, nextCategoryId: string) => {
+        try {
+            const updated = await request<JobPostingItem>(`/admin/jobs/${job.id}/category`, {
+                method: "PATCH",
+                body: JSON.stringify({ categoryId: nextCategoryId ? Number(nextCategoryId) : null }),
+            });
+            setJobs((prev) => prev.map((j) => (j.id === job.id ? updated : j)));
+            toast.success(`Moved to ${updated.categoryName ?? "no category"}`);
+        } catch (err) {
+            toast.error(getErrorMessage(err));
+        }
+    };
+
     const handlePostJob = async (e: React.FormEvent) => {
         e.preventDefault();
         if (!title.trim() || !location.trim() || !description.trim()) {
             toast.error("Title, location, and job description are required");
+            return;
+        }
+        if (categories.length > 0 && !categoryId) {
+            toast.error("Please choose a job category");
             return;
         }
 
@@ -142,6 +193,7 @@ export default function Jobs() {
                     applicationDeadline: applicationDeadline || null,
                     description: description.trim(),
                     requirements: requirements.trim() || null,
+                    categoryId: categoryId ? Number(categoryId) : null,
                 }),
             });
             setJobs((prev) => [created, ...prev]);
@@ -267,6 +319,11 @@ export default function Jobs() {
                 ),
             },
             {
+                key: "categoryName",
+                header: "Category",
+                accessor: (row) => row.categoryName || "Not set",
+            },
+            {
                 key: "location",
                 header: "Location & Mode",
                 accessor: "location",
@@ -383,6 +440,22 @@ export default function Jobs() {
                         placeholder="Location (e.g., Chennai, Tamil Nadu)"
                         className="rounded-xl border border-gray-200 px-4 py-3 text-sm outline-none focus:border-blue-500"
                     />
+                    <select
+                        value={categoryId}
+                        onChange={(e) => setCategoryId(e.target.value)}
+                        disabled={categories.length === 0}
+                        aria-label="Job category"
+                        className="rounded-xl border border-gray-200 px-3 py-3 text-sm disabled:text-gray-400"
+                    >
+                        <option value="">
+                            {categories.length === 0 ? "No categories yet (add in Job Categories)" : "Choose job category *"}
+                        </option>
+                        {categories.map((cat) => (
+                            <option key={cat.id} value={cat.id}>
+                                {cat.name}{cat.active ? "" : " (hidden in app)"}
+                            </option>
+                        ))}
+                    </select>
                     <div className="grid grid-cols-2 gap-3">
                         <select
                             value={workMode}
@@ -453,8 +526,22 @@ export default function Jobs() {
 
             {/* Published Jobs Reusable Table */}
             <section className="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm space-y-3">
-                <h2 className="text-lg font-bold text-gray-900">Published Jobs</h2>
+                <div className="flex items-center justify-between">
+                    <h2 className="text-lg font-bold text-gray-900">
+                        {viewMode === "live" ? "Published Jobs" : "Archived Jobs"}
+                    </h2>
+                    {viewMode === "archived" && (
+                        <button
+                            type="button"
+                            onClick={() => setViewMode("live")}
+                            className="rounded-lg bg-gray-500 px-4 py-2 text-sm font-medium text-white hover:bg-gray-600"
+                        >
+                            ← Back to Jobs
+                        </button>
+                    )}
+                </div>
                 <Table<JobPostingItem>
+                    key={viewMode}
                     mode="client"
                     data={jobs}
                     columns={columns}
@@ -467,10 +554,21 @@ export default function Jobs() {
                     tableActionFeatures={{
                         showImport: false,
                         showExport: false,
-                        showArchive: false,
+                        showArchive: viewMode === "live" && canUpdate,
                     }}
+                    onArchiveSelected={viewMode === "live" && canUpdate ? handleArchiveSelected : undefined}
+                    onShowArchive={() => setViewMode("archived")}
                     renderRowActions={(row) => (
                         <div className="flex items-center gap-2">
+                            {viewMode === "archived" && canUpdate && (
+                                <button
+                                    type="button"
+                                    onClick={() => handleRestoreJob(row)}
+                                    className="rounded-lg bg-green-500 px-2.5 py-1.5 text-xs font-semibold text-white hover:bg-green-600"
+                                >
+                                    Restore
+                                </button>
+                            )}
                             <button
                                 type="button"
                                 onClick={() => setViewingJob(row)}
@@ -488,7 +586,20 @@ export default function Jobs() {
                                 <Users size={14} />
                                 Applicants ({row.applicantCount})
                             </button>
-                            {canUpdate && (
+                            {canUpdate && viewMode === "live" && categories.length > 0 && (
+                                <select
+                                    value={row.categoryId ?? ""}
+                                    onChange={(e) => handleCategoryChange(row, e.target.value)}
+                                    aria-label={`Category of ${row.title}`}
+                                    className="rounded-lg border border-gray-200 px-2 py-1.5 text-xs text-gray-700"
+                                >
+                                    <option value="">No category</option>
+                                    {categories.map((cat) => (
+                                        <option key={cat.id} value={cat.id}>{cat.name}</option>
+                                    ))}
+                                </select>
+                            )}
+                            {canUpdate && viewMode === "live" && (
                                 <button
                                     type="button"
                                     onClick={() => handleToggleJobStatus(row)}

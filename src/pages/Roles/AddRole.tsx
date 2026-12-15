@@ -1,3 +1,5 @@
+import { errorText } from "../../utils/friendlyError";
+import { toast } from "sonner";
 import { useEffect, useState } from "react";
 import { ArrowLeft } from "lucide-react";
 import { useNavigate, useParams, useLocation } from "react-router-dom";
@@ -90,7 +92,7 @@ export default function AddRole() {
 
     const handleSubmit = async () => {
         if (!roleName.trim()) {
-            alert("Please enter a role name");
+            toast.error("Please enter a role name");
             return;
         }
 
@@ -104,10 +106,10 @@ export default function AddRole() {
             if (res?.success) {
                 navigate(-1);
             } else {
-                alert(res?.message || "Failed to save role");
+                toast.error(res?.message || "Failed to save role");
             }
         } catch (err: any) {
-            alert(err?.response?.data?.message || "Failed to save role");
+            toast.error(errorText(err, "Failed to save role"));
         }
     };
 

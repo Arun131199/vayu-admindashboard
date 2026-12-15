@@ -53,6 +53,7 @@ import PushNotifications from "../pages/PushNotifications/Notifications";
 import NotificationRules from "../pages/PushNotifications/NotificationRules";
 import MyAssignedTasks from "../pages/Tasks/MyAssignedTasks";
 import Jobs from "../pages/Jobs/Jobs";
+import JobCategories from "../pages/Jobs/JobCategories";
 import CourseCategories from "../pages/Courses/main/CourseCategories";
 import CouponUsageSection from "../pages/coupons/CouponUsageSection";
 import Pilots from "../pages/Pilots/Pilots";
@@ -177,6 +178,13 @@ export const routesConfig: AppRouteItem[] = [
     path: "create-jobs",
     icon: BriefcaseBusiness,
     element: Jobs,
+    moduleKey: "JOB",
+  },
+  {
+    name: "Job Categories",
+    path: "job-categories",
+    icon: BriefcaseBusiness,
+    element: JobCategories,
     moduleKey: "JOB",
   },
   {

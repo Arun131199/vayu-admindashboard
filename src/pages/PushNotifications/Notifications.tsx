@@ -1,3 +1,4 @@
+import { reportLoadError } from "../../utils/friendlyError";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { useAuth } from "../../context/AuthContext";
@@ -17,6 +18,8 @@ import {
 } from "../../utils/notificationApi";
 import ConfirmationPopup from "../../component/Popup/ConfirmationPopup";
 import { hasPermission } from "../../utils/permissions";
+import { archiveRecords, getArchivedIds, restoreRecord } from "../../service/archiveApi";
+import { defaultTableActionFeatures } from "../../utils/tableDataProps";
 
 const AGE_OPTIONS = [
     { value: 0, label: "Any time" },
@@ -87,6 +90,43 @@ export default function PushNotifications() {
     useEffect(() => {
         loadHistory();
     }, [loadHistory]);
+
+    // Archive only hides history rows from this list; sent notifications are not affected.
+    const [historyView, setHistoryView] = useState<"live" | "archived">("live");
+    const [archivedHistoryIds, setArchivedHistoryIds] = useState<Set<number>>(new Set());
+
+    const loadArchivedHistoryIds = useCallback(async () => {
+        try {
+            const ids = await getArchivedIds("NOTIFICATION");
+            setArchivedHistoryIds(new Set(ids));
+        } catch (error) {
+            reportLoadError(error, "Archived records could not be loaded. Please refresh and try again");
+        }
+    }, []);
+
+    useEffect(() => {
+        loadArchivedHistoryIds();
+    }, [loadArchivedHistoryIds]);
+
+    const visibleHistory = useMemo(
+        () => history.filter((h) => (historyView === "archived") === archivedHistoryIds.has(h.id)),
+        [history, archivedHistoryIds, historyView]
+    );
+
+    const handleArchiveHistory = async (rows: NotificationHistoryItem[]) => {
+        await archiveRecords("NOTIFICATION", rows.map((r) => r.id));
+        await loadArchivedHistoryIds();
+    };
+
+    const handleRestoreHistory = async (row: NotificationHistoryItem) => {
+        try {
+            await restoreRecord("NOTIFICATION", row.id);
+            toast.success("Notification restored to history");
+            await loadArchivedHistoryIds();
+        } catch (error) {
+            toast.error(getErrorMessage(error));
+        }
+    };
 
     const handleSegmentChange = (value: NotificationSegment) => {
         setSegment(value);
@@ -479,12 +519,44 @@ export default function PushNotifications() {
             </section>}
 
             <section className="flex flex-col gap-3">
-                <h2 className="text-lg font-semibold">Recent notifications</h2>
+                <div className="flex items-center justify-between">
+                    <h2 className="text-lg font-semibold">
+                        {historyView === "live" ? "Recent notifications" : "Archived notifications"}
+                    </h2>
+                    {historyView === "archived" && (
+                        <button
+                            type="button"
+                            onClick={() => setHistoryView("live")}
+                            className="rounded-lg bg-gray-500 px-3 py-1.5 text-sm font-medium text-white hover:bg-gray-600"
+                        >
+                            ← Back
+                        </button>
+                    )}
+                </div>
                 <Table<NotificationHistoryItem>
-                    data={history}
+                    key={historyView}
+                    data={visibleHistory}
                     columns={historyColumns}
                     rowKey={(row) => String(row.id)}
-                    onRefresh={loadHistory}
+                    onRefresh={async () => { await loadHistory(); await loadArchivedHistoryIds(); }}
+                    tableActionFeatures={{
+                        ...defaultTableActionFeatures,
+                        showImport: false,
+                        showExport: false,
+                        showArchive: historyView === "live" && canWrite,
+                    }}
+                    onArchiveSelected={historyView === "live" && canWrite ? handleArchiveHistory : undefined}
+                    onShowArchive={() => setHistoryView("archived")}
+                    showRowActions={historyView === "archived" && canWrite}
+                    renderRowActions={historyView === "archived" && canWrite ? (row) => (
+                        <button
+                            type="button"
+                            onClick={() => handleRestoreHistory(row)}
+                            className="rounded-md bg-green-600 px-3 py-1 text-xs font-semibold text-white hover:bg-green-700"
+                        >
+                            Restore
+                        </button>
+                    ) : undefined}
                 />
             </section>
 

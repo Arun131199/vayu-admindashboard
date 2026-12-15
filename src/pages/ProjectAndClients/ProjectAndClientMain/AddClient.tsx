@@ -1,3 +1,4 @@
+import { errorText } from "../../../utils/friendlyError";
 import { ArrowLeft, Plus, Trash2 } from "lucide-react";
 import BreadCrump from "../../../component/BreadCrump/BreadCrump";
 import AllInputFields from "../../../component/AllInputFields/AllInputFields";
@@ -208,7 +209,7 @@ export default function AddClient() {
             }
             setOpenSuccess(true);
         } catch (err: any) {
-            setApiError(err?.response?.data?.message || "Something went wrong. Please try again.");
+            setApiError(errorText(err, "Something went wrong. Please try again."));
         } finally {
             setSubmitting(false);
         }
