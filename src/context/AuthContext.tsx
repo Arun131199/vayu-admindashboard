@@ -157,7 +157,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     localStorage.removeItem("employeeId");
   };
 
-  const isAdmin = (role ?? "").toUpperCase() === "SUPER_ADMIN";
+  // Role names are typed by hand ("Super Admin"), so compare them the same way the backend does
+  const isAdmin = ["ADMIN", "SUPER_ADMIN"].includes((role ?? "").trim().toUpperCase().replace(/ /g, "_"));
 
   return (
     <AuthContext.Provider value={{ isAuthenticated, user, permissions, role, employeeId, isAdmin, login, verifyLoginOtp, completeLogin, logout }}>

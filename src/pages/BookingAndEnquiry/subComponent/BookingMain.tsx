@@ -20,7 +20,7 @@ import { defaultTableActionFeatures, type TableActionFeatures } from "../../../u
 import { getAllOrders, type OrderRow } from "../../../service/orderApi";
 import { getAllServiceEnrollments, type ServiceEnrollmentRow } from "../../../service/serviceEnrollmentApi";
 import { getAllCourseEnrollments, type CourseEnrollmentRow } from "../../../service/courseEnrollmentApi";
-import { exportRpcEnquiries, getAllRpcEnquiries, hasPublicDocument, importRpcEnquiries, makeRpcDocumentsPrivate, rpcDocuments, type RpcEnquiryRow } from "../../../service/rpcApi";
+import { exportRpcEnquiries, getAllRpcEnquiries, importRpcEnquiries, rpcDocuments, type RpcEnquiryRow } from "../../../service/rpcApi";
 import { getAllAppointments, type AppointmentRow } from "./../../../service/appointmentApi";
 import { getAllReplacements, type OrderReplacementRow } from "../../../service/replacementApi";
 import { getAllLeadAssignments, type LeadAssignment, type LeadType } from "../../../service/leadApi";
@@ -36,7 +36,6 @@ import { archiveRecords, getArchivedIds, restoreRecord, type ArchiveLeadType } f
 import { getArchivedCourseEnrollments, restoreCourseEnrollment } from "../../../service/courseEnrollmentApi";
 import { toast } from "sonner";
 import DocumentLinks from "../../../component/DocumentLinks";
-import ConfirmationPopup from "../../../component/Popup/ConfirmationPopup";
 import AdminBusinessEnquiries from "../../Jobs/AdminBusinessEnquiries";
 import AdminRepairRequests from "../../Jobs/AdminRepairRequests";
 
@@ -98,7 +97,7 @@ function assignedToColumn<T extends { id: number }>(assignments: Record<number, 
 
 export default function BookingMain() {
     const navigate = useNavigate();
-    const { isAdmin } = useAuth();
+    const { isAdmin: canViewAllLeads } = useAuth();
     const [searchParams, setSearchParams] = useSearchParams();
     const [appointments, setAppointments] = useState<AppointmentRow[]>([]);
     const tabFromUrl = (searchParams.get("view") as TabKey) ?? "products";
@@ -129,23 +128,6 @@ export default function BookingMain() {
         business: "BUSINESS"
     };
 
-    const { role } = useAuth();
-    const canViewAllLeads = ["ADMIN", "SUPER_ADMIN"].includes((role ?? "").toUpperCase());
-
-    const handleMakePrivate = async () => {
-        setMakingPrivate(true);
-        try {
-            const { changed, failed } = await makeRpcDocumentsPrivate();
-            if (failed > 0) toast.error(`${changed} documents are private now. ${failed} could not be changed, please try again`);
-            else toast.success(`${changed} documents are private now`);
-        } catch (err) {
-            toast.error(errorText(err, "The documents could not be made private. Please try again"));
-        } finally {
-            setMakingPrivate(false);
-            setPrivacyPopup(false);
-            await loadRpcEnquiries();
-        }
-    };
 
     const loadAssignments = useCallback(async (tab: TabKey) => {
         const leadType = tabToLeadType[tab];
@@ -221,9 +203,6 @@ export default function BookingMain() {
         }
     }, [canViewAllLeads]);
 
-    const [privacyPopup, setPrivacyPopup] = useState(false);
-    const [makingPrivate, setMakingPrivate] = useState(false);
-
     const loadRpcEnquiries = useCallback(async () => {
         setLoading(true);
         setError(null);
@@ -293,7 +272,7 @@ export default function BookingMain() {
 
         loadAssignments(activeTab);
         loadArchivedIds(activeTab);
-    }, [activeTab, isAdmin]);
+    }, [activeTab, canViewAllLeads]);
 
     useEffect(() => {
         const handleBookingUpdated = () => {
@@ -1071,29 +1050,6 @@ export default function BookingMain() {
                                 < CourseEnrollmentManagement />
                             </div>
                         )}
-                        {activeTab === "rpc" && canViewAllLeads && rpcEnquiries.some(hasPublicDocument) && (
-                            <div className="mb-3 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-200">
-                                <span>Some older documents can be opened by anyone who has the link.</span>
-                                <button
-                                    type="button"
-                                    onClick={() => setPrivacyPopup(true)}
-                                    className="cursor-pointer rounded-md bg-amber-500 px-3 py-1.5 font-semibold text-white hover:bg-amber-600"
-                                >
-                                    Make documents private
-                                </button>
-                            </div>
-                        )}
-                        <ConfirmationPopup
-                            open={privacyPopup}
-                            type="warning"
-                            title="Make documents private"
-                            message="Old links will stop working. Only staff who are logged in can open these documents from the dashboard."
-                            confirmButtonText="Make private"
-                            loading={makingPrivate}
-                            confirmDisabled={makingPrivate}
-                            onClose={() => !makingPrivate && setPrivacyPopup(false)}
-                            onConfirm={handleMakePrivate}
-                        />
                         {activeTab === "rpc" && (
                             <Table
                                 data={rpcEnquiries.filter((r) => !archivedIds.has(r.id))}

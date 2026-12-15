@@ -103,23 +103,6 @@ export const rpcDocuments = (row: RpcEnquiryRow) =>
         (await api.get(`v1/rpce-enroll/${row.id}/documents/${type}`, { responseType: "blob", signal })).data,
     }));
 
-/** True when a document still opens for anyone who has its link. */
-export const hasPublicDocument = (row: RpcEnquiryRow) =>
-  [row.tenthMarksheetUrl, row.aadhaarCardUrl, row.passportUrl].some((url) => url?.includes("/raw/upload/"));
-
-export const makeRpcDocumentsPrivate = async () => {
-  const total = { changed: 0, failed: 0 };
-  let afterId = 0;
-  for (;;) {
-    const res = await api.post("v1/rpce-enroll/documents/make-private", null, { params: { afterId } });
-    const { changed, failed, lastId, done } = res.data.data;
-    total.changed += changed;
-    total.failed += failed;
-    if (done) return total;
-    afterId = lastId;
-  }
-};
-
 export const exportRpcEnquiries = async (exportType: "EXCEL" | "PDF" | "CSV", enrollmentIds?: string[]) => {
   const res = await api.post(
     "v1/rpce-enroll/export",
