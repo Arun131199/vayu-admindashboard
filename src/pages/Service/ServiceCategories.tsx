@@ -1,6 +1,6 @@
 import { errorText } from "../../utils/friendlyError";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { ArrowLeft, FolderPlus, Trash2 } from "lucide-react";
+import { ArrowLeft, FolderPlus, Pencil, Trash2, X } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
 import BreadCrump from "../../component/BreadCrump/BreadCrump";
@@ -30,6 +30,13 @@ export default function ServiceCategories() {
     const [image, setImage] = useState<File | null>(null);
     const [submitting, setSubmitting] = useState(false);
     const [error, setError] = useState<string | null>(null);
+
+    const [editing, setEditing] = useState<ServiceCategoryRow | null>(null);
+    const [editName, setEditName] = useState("");
+    const [editDescription, setEditDescription] = useState("");
+    const [editImage, setEditImage] = useState<File | null>(null);
+    const [saving, setSaving] = useState(false);
+    const [editError, setEditError] = useState<string | null>(null);
 
     const breadCrumpOptions = useMemo(
         () => [
@@ -79,6 +86,39 @@ export default function ServiceCategories() {
             setError(errorText(err, "Failed to create category"));
         } finally {
             setSubmitting(false);
+        }
+    };
+
+    const openEdit = (row: ServiceCategoryRow) => {
+        setEditing(row);
+        setEditName(row.name);
+        setEditDescription(row.description ?? "");
+        setEditImage(null);
+        setEditError(null);
+    };
+
+    const handleSaveEdit = async (e: React.FormEvent) => {
+        e.preventDefault();
+        if (!editing || saving) return;
+        if (editName.trim().length < 2) {
+            setEditError("Category name must have at least 2 letters");
+            return;
+        }
+
+        setSaving(true);
+        setEditError(null);
+        try {
+            await updateServiceCategory(
+                editing.id,
+                { name: editName.trim(), description: editDescription.trim() },
+                editImage
+            );
+            setEditing(null);
+            await loadCategories();
+        } catch (err) {
+            setEditError(errorText(err, "Failed to update category"));
+        } finally {
+            setSaving(false);
         }
     };
 
@@ -232,6 +272,15 @@ export default function ServiceCategories() {
                         <div className="flex items-center gap-2">
                             {canUpdate && <button
                                 type="button"
+                                onClick={() => openEdit(row)}
+                                className="rounded-lg p-1.5 text-gray-600 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-gray-800"
+                                title="Edit Category"
+                                aria-label={`Edit ${row.name}`}
+                            >
+                                <Pencil size={15} />
+                            </button>}
+                            {canUpdate && <button
+                                type="button"
                                 onClick={() => handleToggleActive(row)}
                                 className="rounded-lg border border-gray-200 px-2.5 py-1.5 text-xs font-medium text-gray-700 hover:bg-gray-50"
                             >
@@ -249,6 +298,96 @@ export default function ServiceCategories() {
                     )}
                 />
             </section>
+
+            {/* Edit Category Modal */}
+            {editing && (
+                <div
+                    className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+                    onMouseDown={(e) => {
+                        if (e.target === e.currentTarget && !saving) setEditing(null);
+                    }}
+                >
+                    <form
+                        onSubmit={handleSaveEdit}
+                        role="dialog"
+                        aria-modal="true"
+                        aria-labelledby="edit-service-category"
+                        className="w-full max-w-md space-y-4 rounded-2xl bg-white p-6 shadow-xl dark:bg-gray-900"
+                    >
+                        <div className="flex items-center justify-between border-b border-gray-100 pb-3 dark:border-gray-800">
+                            <h2 id="edit-service-category" className="text-lg font-semibold dark:text-white">
+                                Edit Category
+                            </h2>
+                            <button
+                                type="button"
+                                onClick={() => setEditing(null)}
+                                disabled={saving}
+                                aria-label="Close"
+                                className="rounded-lg p-1.5 text-gray-500 hover:bg-gray-100 dark:hover:bg-gray-800"
+                            >
+                                <X size={18} />
+                            </button>
+                        </div>
+
+                        {editError && <p role="alert" className="text-sm text-red-500">{editError}</p>}
+
+                        <label className="block text-sm font-medium text-gray-700 dark:text-gray-200">
+                            Category Name *
+                            <input
+                                type="text"
+                                required
+                                maxLength={100}
+                                value={editName}
+                                onChange={(e) => setEditName(e.target.value)}
+                                className="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 text-sm font-normal dark:border-gray-700 dark:bg-gray-800 dark:text-white"
+                            />
+                        </label>
+
+                        <label className="block text-sm font-medium text-gray-700 dark:text-gray-200">
+                            Description
+                            <textarea
+                                rows={3}
+                                maxLength={200}
+                                value={editDescription}
+                                onChange={(e) => setEditDescription(e.target.value)}
+                                className="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 text-sm font-normal dark:border-gray-700 dark:bg-gray-800 dark:text-white"
+                            />
+                        </label>
+
+                        <div className="flex items-end gap-3">
+                            {editing.imageUrl && !editImage && (
+                                <img
+                                    src={editing.imageUrl}
+                                    alt="Current category"
+                                    className="h-14 w-14 shrink-0 rounded-lg object-cover"
+                                />
+                            )}
+                            <label className="block min-w-0 text-sm font-medium text-gray-700 dark:text-gray-200">
+                                Change Image (optional)
+                                <input
+                                    type="file"
+                                    accept="image/jpeg,image/png,image/webp"
+                                    onChange={(e) => setEditImage(e.target.files?.[0] ?? null)}
+                                    className="mt-1 w-full text-sm font-normal text-gray-600 dark:text-gray-300"
+                                />
+                            </label>
+                        </div>
+
+                        <div className="flex justify-end gap-2 pt-2">
+                            <Button
+                                buttonText="Cancel"
+                                varient="secondary"
+                                onClick={() => !saving && setEditing(null)}
+                            />
+                            <Button
+                                buttonText={saving ? "Saving..." : "Save"}
+                                varient="primary"
+                                type="submit"
+                            />
+                        </div>
+                    </form>
+                </div>
+            )}
         </main>
     );
 }

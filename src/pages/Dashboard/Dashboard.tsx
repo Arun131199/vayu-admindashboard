@@ -5,12 +5,21 @@ import StatusCard from "../../component/Cards/StatusCard";
 import ReusableChart from "../../component/Chart/ReusableChart";
 import BookingCards from "../../component/Cards/BookingCards";
 import EnquriesCard from "../../component/Cards/EnquriesCard";
-import { getDashboardOverview, type DashboardOverview } from "../../service/dashboardApi";
+import PeriodSummary from "./PeriodSummary";
+import DashboardInsightsPanel from "./DashboardInsightsPanel";
+import {
+    getDashboardInsights,
+    getDashboardOverview,
+    type DashboardInsights,
+    type DashboardOverview,
+} from "../../service/dashboardApi";
 import { CalendarRange, Users, GraduationCap, Award } from "lucide-react";
 
 export default function Dashboard() {
     const [overview, setOverview] = useState<DashboardOverview | null>(null);
     const [loading, setLoading] = useState(true);
+    const [insights, setInsights] = useState<DashboardInsights | null>(null);
+    const [insightsLoading, setInsightsLoading] = useState(true);
 
     useEffect(() => {
         const load = async () => {
@@ -25,6 +34,11 @@ export default function Dashboard() {
             }
         };
         load();
+
+        getDashboardInsights()
+            .then(setInsights)
+            .catch((err) => reportLoadError(err, "Sales and pending work could not be loaded. Please refresh and try again"))
+            .finally(() => setInsightsLoading(false));
     }, []);
 
     const statusData = [
@@ -75,6 +89,8 @@ export default function Dashboard() {
                 <DashboardCard />
                 <StatusCard data={statusData} gridcount={4} loading={loading} />
             </section>
+            <PeriodSummary />
+            <DashboardInsightsPanel data={insights} loading={insightsLoading} />
             <section className="grid grid-cols-1 lg:grid-cols-2 gap-5">
                 <ReusableChart
                     title="Courses Enrolled"
@@ -97,7 +113,7 @@ export default function Dashboard() {
                     categories={trainedCategories}
                 />
             </section>
-            <section className="grid grid-cols-2 gap-4">
+            <section className="grid grid-cols-1 lg:grid-cols-2 gap-4">
                 <BookingCards
                     title="Recent Booking"
                     data={recentBookingsMapped}

@@ -22,6 +22,11 @@ interface ReusableChartProps {
     categories?: string[];
     labels?: string[];
     height?: number;
+    stacked?: boolean;
+    /** Only the chart, for use inside another card */
+    bare?: boolean;
+    formatAxis?: (value: number) => string;
+    formatValue?: (value: number) => string;
 }
 
 export default function ReusableChart({
@@ -31,9 +36,16 @@ export default function ReusableChart({
     categories = [],
     labels = [],
     height = 300,
+    stacked = false,
+    bare = false,
+    formatAxis,
+    formatValue,
 }: ReusableChartProps) {
     const options: any = {
         chart: {
+            stacked,
+            // readable on both the light and the dark card
+            foreColor: "#8b93a1",
             toolbar: {
                 show: false,
             },
@@ -51,10 +63,10 @@ export default function ReusableChart({
         },
 
         grid: {
-            borderColor: "#e5e7eb",
+            borderColor: "#8b93a140",
         },
 
-        colors: ["#f59e0b", "#6366f1", "#10b981", "#ef4444"],
+        colors: ["#f59e0b", "#6366f1", "#10b981", "#ef4444", "#0ea5e9"],
 
         xaxis: {
             categories: categories,
@@ -62,6 +74,9 @@ export default function ReusableChart({
 
         labels: labels,
     };
+    if (formatAxis) options.yaxis = { labels: { formatter: formatAxis } };
+    if (formatValue) options.tooltip = { y: { formatter: formatValue } };
+    if (bare) return <Chart options={options} series={series} type={type} height={height} />;
 
     const cardMinHeight = height + 88;
 

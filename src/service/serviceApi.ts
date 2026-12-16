@@ -103,8 +103,18 @@ export const createServiceCategory = async (
 
 export const updateServiceCategory = async (
   id: number,
-  payload: Partial<ServiceCategoryPayload>
+  payload: Partial<ServiceCategoryPayload>,
+  image?: File | null
 ): Promise<ServiceCategoryRow> => {
+  if (image) {
+    const formData = new FormData();
+    formData.append("data", JSON.stringify(payload));
+    formData.append("image", image);
+    const res = await api.patch(`v1/service-categories/${id}`, formData, {
+      headers: { "Content-Type": "multipart/form-data" },
+    });
+    return res.data?.data;
+  }
   const res = await api.patch(`v1/service-categories/${id}`, payload);
   return res.data?.data;
 };
