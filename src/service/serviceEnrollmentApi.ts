@@ -37,6 +37,7 @@ export interface ServiceEnrollmentRow {
   refundId?: string | null;
   refundFailureReason?: string | null;
   refundedAt?: string | null;
+  rescheduleCount?: number | null;
 }
 
 export const getAllServiceEnrollments = async (): Promise<ServiceEnrollmentRow[]> => {
@@ -102,6 +103,46 @@ export interface CancelResult {
   refundId: string | null;
   message: string;
 }
+
+export interface RescheduleOptions {
+  canReschedule: boolean;
+  blockedReason: string | null;
+  pilotAssigned: boolean;
+  /** date is yyyy-MM-dd */
+  days: { date: string; slots: string[] }[];
+}
+
+export interface RescheduleRow {
+  id: number;
+  oldDate: string;
+  oldSlot: string;
+  newDate: string;
+  newSlot: string;
+  changedBy: "CUSTOMER" | "ADMIN";
+  changedByEmail: string | null;
+  releasedPilotName: string | null;
+  /** REJECTED: the fee was paid but the date could no longer be changed */
+  status: "DONE" | "REJECTED";
+  fee: number;
+  refundStatus: "PENDING" | "PROCESSED" | "FAILED" | null;
+  failureReason: string | null;
+  createdAt: string;
+  doneAt: string | null;
+}
+
+const rescheduleUrl = (id: number) => `v1/admin/service-enrollments/${id}/reschedule`;
+
+export const getRescheduleOptions = async (id: number): Promise<RescheduleOptions> =>
+  (await api.get(rescheduleUrl(id))).data.data;
+
+export const getRescheduleHistory = async (id: number): Promise<RescheduleRow[]> =>
+  (await api.get(`${rescheduleUrl(id)}/history`)).data?.data ?? [];
+
+export const rescheduleServiceBooking = async (id: number, date: string, slot: string): Promise<{ message: string }> =>
+  (await api.post(rescheduleUrl(id), { date, slot })).data.data;
+
+export const retryRescheduleRefund = async (id: number, rescheduleId: number): Promise<RescheduleRow[]> =>
+  (await api.post(`${rescheduleUrl(id)}/${rescheduleId}/refund-retry`)).data?.data ?? [];
 
 export const retryServiceRefund = async (id: number): Promise<CancelResult> => {
   const res = await api.post(`v1/admin/service-enrollments/${id}/refund-retry`);

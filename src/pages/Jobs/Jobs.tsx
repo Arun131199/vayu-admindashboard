@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Briefcase, Download, Eye, Plus, Trash2, Users } from "lucide-react";
+import { Briefcase, Download, Eye, Pencil, Plus, Trash2, Users } from "lucide-react";
 import { toast } from "sonner";
 import { useAuth } from "../../context/AuthContext";
 import { getErrorMessage, request } from "../../utils/examApi";
@@ -8,6 +8,7 @@ import Table from "../../component/Table/Table";
 import Modal from "../../component/Table/Modal";
 import { hasPermission } from "../../utils/permissions";
 import { getJobCategories, type JobCategory } from "../../service/jobCategoryApi";
+import EditJobModal from "./EditJobModal";
 
 
 export type EmploymentType = "FULL_TIME" | "PART_TIME" | "INTERNSHIP" | "CONTRACT";
@@ -84,6 +85,8 @@ export default function Jobs() {
 
     // Job details modal state
     const [viewingJob, setViewingJob] = useState<JobPostingItem | null>(null);
+
+    const [editingJob, setEditingJob] = useState<JobPostingItem | null>(null);
 
     // Applicants modal state
     const [selectedJobForApps, setSelectedJobForApps] = useState<JobPostingItem | null>(null);
@@ -578,6 +581,17 @@ export default function Jobs() {
                                 <Eye size={14} />
                                 View
                             </button>
+                            {canUpdate && viewMode === "live" && (
+                                <button
+                                    type="button"
+                                    onClick={() => setEditingJob(row)}
+                                    className="inline-flex items-center gap-1 rounded-lg border border-gray-200 px-2.5 py-1.5 text-xs font-medium text-gray-700 hover:bg-gray-50"
+                                    title="Edit Job"
+                                >
+                                    <Pencil size={14} />
+                                    Edit
+                                </button>
+                            )}
                             <button
                                 type="button"
                                 onClick={() => openApplicants(row)}
@@ -629,6 +643,19 @@ export default function Jobs() {
                     )}
                 />
             </section>
+
+            {canUpdate && editingJob && (
+                <EditJobModal
+                    key={editingJob.id}
+                    job={editingJob}
+                    categories={categories}
+                    onClose={() => setEditingJob(null)}
+                    onSaved={(updated) => {
+                        setJobs((prev) => prev.map((j) => (j.id === updated.id ? updated : j)));
+                        setEditingJob(null);
+                    }}
+                />
+            )}
 
             {/* Full Job Details Modal */}
             <Modal

@@ -103,6 +103,8 @@ export default function EditBookingEnquiry() {
                     ? replacementStatusOptions
                     : enrollmentStatusOptions;
 
+    const cancelsOrder = type === "product" && status === "CANCELLED" && (data as OrderRow).orderStatus !== "CANCELLED";
+
     const handleSave = () => {
         if (!status) return;
         setOpenConfirmation(true);
@@ -243,7 +245,9 @@ export default function EditBookingEnquiry() {
                 open={openConfirmation}
                 type="warning"
                 title="Confirm Status Change"
-                message={`Are you sure you want to change the status to "${status}"?`}
+                message={cancelsOrder
+                    ? "Cancel this order? If it was paid online, the full amount is sent back to the customer through Razorpay. This can't be undone."
+                    : `Are you sure you want to change the status to "${status}"?`}
                 confirmButtonText="Save"
                 closeButtonText="Cancel"
                 onConfirm={handleConfirmSave}

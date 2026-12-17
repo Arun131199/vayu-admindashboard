@@ -3,6 +3,8 @@ import api from "./api";
 export type OrderStatus = "PENDING" | "CONFIRMED" | "PROCESSING" | "SHIPPED" | "OUT_FOR_DELIVERY" | "DELIVERED" | "CANCELLED" | "RETURNED" | "REFUNDED";
 export type PaymentStatus = "PENDING" | "PAID" | "FAILED" | "REFUNDED";
 
+export type RefundStatus = "NOT_APPLICABLE" | "PENDING" | "PROCESSED" | "FAILED";
+
 export interface OrderItem {
   productId: number;
   productName: string;
@@ -30,6 +32,11 @@ export interface OrderRow {
   orderStatus: OrderStatus;
   specialInstructions: string;
   orderedAt: string;
+  refundAmount?: number | null;
+  refundStatus?: RefundStatus | null;
+  refundId?: string | null;
+  refundFailureReason?: string | null;
+  refundedAt?: string | null;
 }
 
 export const getAllOrders = async (): Promise<OrderRow[]> => {
@@ -56,6 +63,11 @@ export const updateOrderStatus = async (
     trackingLocation,
   });
   return res.data;
+};
+
+export const retryOrderRefund = async (orderId: number): Promise<OrderRow> => {
+  const res = await api.post(`v1/products/orders/${orderId}/refund-retry`);
+  return res.data?.data;
 };
 
 export const getOrderTracking = async (orderId: number) => {

@@ -11,6 +11,8 @@ import { getRpcById, rpcDocuments, type RpcEnquiryRow } from "../../service/rpcA
 import { type OrderReplacementRow } from "../../service/replacementApi";
 import { getAppointmentById, type AppointmentRow } from "../../service/appointmentApi";
 import { type LeadType } from "../../service/leadApi";
+import OrderRefundPanel from "../../component/Booking/OrderRefundPanel";
+import ServiceReschedulePanel from "../../component/Booking/ServiceReschedulePanel";
 import ServiceCancelPanel from "../../component/Booking/ServiceCancelPanel";
 import RpcAssignLeadModal from "../../component/RpcLead/AssignLeadModal";
 import RpcRemarksPanel from "../../component/RpcLead/RemarksPanel";
@@ -159,6 +161,7 @@ export default function ViewBookingEnquiry() {
                     <Field icon={MapPin} label="Address" value={`${o.address}, ${o.city}, ${o.state} - ${o.postalCode}`} />
                     <Field icon={Calendar} label="Ordered On" value={o.orderedAt ? new Date(o.orderedAt).toLocaleString("en-IN") : "-"} />
                     <Field icon={Package} label="Amount" value={`₹${o.totalAmount?.toLocaleString("en-IN")}`} />
+                    <OrderRefundPanel order={o} onChange={setData} />
                     <div className="md:col-span-2">
                         <label className="text-sm font-semibold text-gray-600 dark:text-gray-400">Items</label>
                         <div className="mt-2 space-y-2">
@@ -207,6 +210,7 @@ export default function ViewBookingEnquiry() {
                     <Field icon={CreditCard} label="Payment Status" value={s.paymentStatus || "N/A"} />
                     <Field icon={CreditCard} label="Payment Reference" value={s.paymentReference || "N/A"} />
                     <ServiceCancelPanel booking={s} />
+                    <ServiceReschedulePanel booking={s} onChanged={fetchLatest} />
                     {s.additionalNotes && (
                         <div className="md:col-span-2">
                             <label className="text-sm font-semibold text-gray-600 dark:text-gray-400">Message</label>
