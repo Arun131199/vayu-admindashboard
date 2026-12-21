@@ -9,6 +9,7 @@ import Modal from "../../component/Table/Modal";
 import { hasPermission } from "../../utils/permissions";
 import { getJobCategories, type JobCategory } from "../../service/jobCategoryApi";
 import EditJobModal from "./EditJobModal";
+import { confirmDialog } from "../../component/Popup/confirmDialog";
 
 
 export type EmploymentType = "FULL_TIME" | "PART_TIME" | "INTERNSHIP" | "CONTRACT";
@@ -127,7 +128,7 @@ export default function Jobs() {
     };
 
     const handleRestoreJob = async (row: JobPostingItem) => {
-        if (!confirm(`Restore "${row.title}"? It stays closed until you reopen it.`)) return;
+        if (!(await confirmDialog({ title: "Restore?", message: `Restore "${row.title}"? It stays closed until you reopen it.`, type: "info", confirmText: "Restore" }))) return;
         try {
             await request<JobPostingItem>(`/admin/jobs/${row.id}/restore`, { method: "PATCH" });
             toast.success("Job restored");

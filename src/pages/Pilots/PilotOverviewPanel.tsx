@@ -11,6 +11,7 @@ import {
     type PilotJobStatus,
     type PilotOverview,
 } from "../../service/pilotApi";
+import { promptDialog } from "../../component/Popup/confirmDialog";
 
 const UIN_LABEL: Record<DroneUinStatus, [string, string]> = {
     NOT_SUBMITTED: ["Not submitted", "bg-gray-100 text-gray-600"],
@@ -84,7 +85,7 @@ export default function PilotOverviewPanel({ pilotId }: { pilotId: number }) {
     };
 
     const rejectUin = async () => {
-        const note = window.prompt("Why is the UIN rejected? (the pilot will see this)", "UIN does not match Digital Sky records");
+        const note = await promptDialog({ title: "Reject UIN", message: "Why is the UIN rejected? The pilot will see this.", defaultValue: "UIN does not match Digital Sky records", type: "danger", confirmText: "Reject UIN", required: true });
         if (!note || !note.trim()) return;
         setWorking(true);
         try {

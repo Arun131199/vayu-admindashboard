@@ -8,6 +8,7 @@ import {
     type AdminPayoutAccount,
     type PayoutAccountStatus,
 } from "../../service/pilotApi";
+import { confirmDialog, promptDialog } from "../../component/Popup/confirmDialog";
 
 const statusClass: Record<PayoutAccountStatus, string> = {
     PENDING_REVIEW: "bg-amber-100 text-amber-800",
@@ -43,9 +44,9 @@ export default function PilotPayoutAccountCard({ pilotId }: { pilotId: number })
     const review = async (status: "VERIFIED" | "REJECTED") => {
         let note: string | undefined;
         if (status === "REJECTED") {
-            note = window.prompt("What should the pilot fix? (shown to the pilot)") ?? undefined;
+            note = (await promptDialog({ title: "Ask pilot to fix payout details", message: "What should the pilot fix? The pilot will see this.", type: "danger", confirmText: "Send to pilot", required: true })) ?? undefined;
             if (!note?.trim()) return;
-        } else if (!window.confirm("Verify these payout details? Weekly payouts will be sent to this account.")) {
+        } else if (!(await confirmDialog({ title: "Verify payout details?", message: "Weekly payouts will be sent to this account.", type: "success", confirmText: "Verify" }))) {
             return;
         }
         setWorking(true);

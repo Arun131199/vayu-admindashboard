@@ -23,6 +23,7 @@ export default function WalkInStudentForm({ batch, onAdded }: Props) {
     const [mobile, setMobile] = useState("");
     const [payment, setPayment] = useState<PaymentChoice>("SUCCESS");
     const [paymentNote, setPaymentNote] = useState("");
+    const [amountPaid, setAmountPaid] = useState("");
 
     const [showMore, setShowMore] = useState(false);
     const [email, setEmail] = useState("");
@@ -40,6 +41,7 @@ export default function WalkInStudentForm({ batch, onAdded }: Props) {
         setMobile("");
         setPayment("SUCCESS");
         setPaymentNote("");
+        setAmountPaid("");
         setEmail("");
         setAge("");
         setGender("");
@@ -66,12 +68,18 @@ export default function WalkInStudentForm({ batch, onAdded }: Props) {
             return;
         }
 
+        if (payment === "SUCCESS" && amountPaid.trim() && !(Number(amountPaid) >= 1)) {
+            toast.error("Enter a valid amount or leave it empty");
+            return;
+        }
+
         setSaving(true);
         try {
             const res = await addWalkInRpcStudent(batch.id, {
                 username: name,
                 mobile: mobileClean,
                 paymentStatus: payment,
+                amountPaid: payment === "SUCCESS" && amountPaid.trim() ? Number(amountPaid) : undefined,
                 paymentNote: paymentNote.trim() || undefined,
                 email: email.trim() || undefined,
                 age: age.trim() || undefined,
@@ -153,6 +161,19 @@ export default function WalkInStudentForm({ batch, onAdded }: Props) {
             </div>
 
             <div>
+                {payment === "SUCCESS" && (
+                    <div className="mb-4">
+                        <label className={labelClass}>Amount received in ₹ (empty = full fee)</label>
+                        <input
+                            type="number"
+                            min={1}
+                            className={inputClass}
+                            value={amountPaid}
+                            onChange={(e) => setAmountPaid(e.target.value)}
+                            placeholder="Full fee"
+                        />
+                    </div>
+                )}
                 <label className={labelClass}>Payment note (optional)</label>
                 <input
                     type="text"

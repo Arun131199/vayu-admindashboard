@@ -20,6 +20,7 @@ import Calendar from "../pages/Calendar/Calendar";
 import Tasks from "../pages/Tasks/Tasks";
 import Notifications from "../pages/Notifications/Notifications";
 import RpcBatches from "../pages/RpcBatches/RpcBatches";
+import Rptos from "../pages/RpcBatches/Rptos";
 import CourseBatches from "../pages/CourseBatches/CourseBatches";
 import mobileUsersRoute from "./MobileUsers/mobileUsersRoute";
 import testRoutes from "./TestPage/testRoutes";
@@ -30,8 +31,9 @@ import Jobs from "../pages/Jobs/Jobs";
 import JobCategories from "../pages/Jobs/JobCategories";
 import AdminRepairRequests from "../pages/Jobs/AdminRepairRequests";
 import AdminBusinessEnquiries from "../pages/Jobs/AdminBusinessEnquiries";
-import CouponUsageSection from "../pages/coupons/CouponUsageSection";
+import CouponsPage from "../pages/coupons/CouponsPage";
 import Pilots from "../pages/Pilots/Pilots";
+import AdminEventsPage from "../pages/events/AdminEventsPage";
 
 
 const mainRoute = [
@@ -70,6 +72,10 @@ const mainRoute = [
         {
           path:"rpc_batches",
           Component:RpcBatches
+        },
+        {
+          path:"rptos",
+          Component:Rptos
         },
         {
           path:"course_batches",
@@ -149,11 +155,15 @@ const mainRoute = [
         },
         {
           path:"coupons",
-          Component:CouponUsageSection
+          Component:CouponsPage
         },
         {
           path:"pilots",
           Component:Pilots
+        },
+        {
+          path:"mobile_app_events",
+          Component:AdminEventsPage
         }
         
     ],

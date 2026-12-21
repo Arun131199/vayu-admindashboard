@@ -26,6 +26,8 @@ export interface ProductRow {
   inCart: boolean;
   newArrival: boolean;
   wishlisted: boolean;
+  /** False: archived, customers can't see it. */
+  active?: boolean;
 }
 
 export interface ProductStats {
@@ -108,6 +110,12 @@ export const updateProduct = async (
 
 export const deleteProduct = async (id: number) => {
   const res = await api.delete(`v1/products/${id}`);
+  return res.data;
+};
+
+/** Archived products only. Refused when the product is in any order. */
+export const deleteProductPermanently = async (id: number) => {
+  const res = await api.delete(`v1/products/${id}/permanent`);
   return res.data;
 };
 

@@ -1,8 +1,8 @@
 import { reportLoadError } from "../../../utils/friendlyError";
-import { Plus, Search, ShoppingCart, Calculator, Package, AlertTriangle, TrendingDown, Tags } from "lucide-react";
+import { Plus, Search, ShoppingCart, Calculator, Package, AlertTriangle, TrendingDown, Tags, MessageSquare } from "lucide-react";
 import Button from "../../../component/Buttons/Button";
 import ProductCard from "../../../component/Cards/ProductCard";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import ConfirmationPopup from "../../../component/Popup/ConfirmationPopup";
 import StatusCard from "../../../component/Cards/StatusCard";
@@ -10,6 +10,7 @@ import {
     getAllProducts,
     getArchivedProducts,
     deleteProduct,
+    deleteProductPermanently,
     restoreProduct,
     getProductStats,
     type ProductRow,
@@ -20,11 +21,16 @@ import {
 import { useAuth } from "../../../context/AuthContext";
 import OdooStockTable from "../../../component/Table/OdooStockTable";
 import { getProductCategories } from "../../../service/productCategoryApi";
+import { confirmDialog } from "../../../component/Popup/confirmDialog";
+import { toast } from "sonner";
+import { errorText } from "../../../utils/friendlyError";
 
 export default function ProductsMain() {
     const navigate = useNavigate();
+    const location = useLocation();
     const { permissions } = useAuth();
-    const [dataMode, setDataMode] = useState<"live" | "archived">("live");
+    // The product page sends people back to the archive after a permanent delete
+    const [dataMode, setDataMode] = useState<"live" | "archived">(location.state?.archived ? "archived" : "live");
 
     const canWrite = permissions?.includes("PRODUCT_WRITE");
     const canUpdate = permissions?.includes("PRODUCT_UPDATE");
@@ -32,6 +38,7 @@ export default function ProductsMain() {
 
     const [openConfirmation, setOpenConfirmation] = useState(false);
     const [openSuccess, setOpenSuccess] = useState(false);
+    const [archiving, setArchiving] = useState(false);
     const [targetProduct, setTargetProduct] = useState<ProductRow | null>(null);
     const [getSearchTerm, setSearchTerm] = useState("");
     const [categoryNames, setCategoryNames] = useState<Record<string, string>>({});
@@ -128,19 +135,56 @@ export default function ProductsMain() {
         (categoryNames[p.category] ?? p.category ?? "").toLowerCase().includes(getSearchTerm.toLowerCase())
     );
 
+    // The popup keeps its spinner until the product list has been refreshed
     const handleDeleteConfirm = async () => {
-        if (!targetProduct) return;
-        await deleteProduct(targetProduct.id);
-        setOpenConfirmation(false);
-        setOpenSuccess(true);
-        await loadProducts("live");
-        await loadStats();
+        if (!targetProduct || archiving) return;
+        setArchiving(true);
+        try {
+            await deleteProduct(targetProduct.id);
+            await Promise.all([loadProducts("live"), loadStats()]);
+            setOpenConfirmation(false);
+            setOpenSuccess(true);
+        } catch (err) {
+            toast.error(errorText(err, "Could not archive the product"));
+        } finally {
+            setArchiving(false);
+        }
     };
 
     const handleRestore = async (product: ProductRow) => {
-        if (!confirm(`Restore "${product.productName}" back to live products?`)) return;
-        await restoreProduct(product.id);
-        await loadProducts("archived");
+        try {
+            const ok = await confirmDialog({
+                title: "Restore?",
+                message: `Restore "${product.productName}" back to live products?`,
+                type: "info",
+                confirmText: "Restore",
+                action: async () => {
+                    await restoreProduct(product.id);
+                    await loadProducts("archived");
+                },
+            });
+            if (ok) toast.success(`"${product.productName}" restored`);
+        } catch (err) {
+            toast.error(errorText(err, "Could not restore the product"));
+        }
+    };
+
+    const handleDeleteForever = async (product: ProductRow) => {
+        try {
+            const ok = await confirmDialog({
+                title: "Delete permanently?",
+                message: `"${product.productName}" will be deleted for good, with its photos, video and reviews. This cannot be undone.`,
+                type: "danger",
+                confirmText: "Delete permanently",
+                action: async () => {
+                    await deleteProductPermanently(product.id);
+                    await loadProducts("archived");
+                },
+            });
+            if (ok) toast.success(`"${product.productName}" deleted permanently`);
+        } catch (err) {
+            toast.error(errorText(err, "Could not delete the product"));
+        }
     };
 
     useEffect(() => {
@@ -166,7 +210,7 @@ export default function ProductsMain() {
                     <p className="dark:text-white">
                         {dataMode === "live"
                             ? "Manage your drone products and inventory"
-                            : "Products hidden from customers — restore anytime"}
+                            : "Products hidden from customers. Restore them, or delete them for good"}
                     </p>
                 </div>
                 <div className="flex items-center gap-2">
@@ -181,6 +225,14 @@ export default function ProductsMain() {
                             buttonText="Back to Products"
                             varient="secondary"
                             onClick={() => setDataMode("live")}
+                        />
+                    )}
+                    {dataMode === "live" && (
+                        <Button
+                            buttonText="Reviews"
+                            icon={MessageSquare}
+                            varient="secondary"
+                            onClick={() => navigate("reviews")}
                         />
                     )}
                     {dataMode === "live" && (canWrite || canUpdate) && (
@@ -259,18 +311,24 @@ export default function ProductsMain() {
                         })}
 
 
+                        onClickView={(id) => navigate(`view/${id}`)}
+                        editMode={dataMode === "archived" ? "restore" : "edit"}
+                        deleteLabel={dataMode === "archived" ? "Delete permanently" : "Archive"}
                         onClickDelete={dataMode === "live" && canDelete ? (id) => {
                             const p = products.find((prod) => prod.id === Number(id));
                             if (p) {
                                 setTargetProduct(p);
                                 setOpenConfirmation(true);
                             }
+                        } : dataMode === "archived" && canDelete ? (id) => {
+                            const p = products.find((prod) => prod.id === Number(id));
+                            if (p) handleDeleteForever(p);
                         } : undefined}
 
                         onClickEdit={dataMode === "live" && canUpdate ? (id) => {
                             const p = products.find((prod) => prod.id === Number(id));
                             navigate(`edit-product/${id}`, { state: { product: p } });
-                        } : dataMode === "archived" ? (id) => {
+                        } : dataMode === "archived" && canUpdate ? (id) => {
                             const p = products.find((prod) => prod.id === Number(id));
                             if (p) handleRestore(p);
                         } : undefined}
@@ -309,6 +367,7 @@ export default function ProductsMain() {
                     onClose={() => setOpenConfirmation(false)}
                     closeButtonText="Cancel"
                     confirmButtonText="Archive"
+                    loading={archiving}
                     onConfirm={handleDeleteConfirm}
                 />
             )}

@@ -20,6 +20,7 @@ import {
     type StudentRow,
 } from "../../../service/studentApi";
 import { useAuth } from "../../../context/AuthContext";
+import { confirmDialog } from "../../../component/Popup/confirmDialog";
 
 type TableProps<T> = {
     mode?: "client" | "server";
@@ -237,13 +238,13 @@ export default function StudentsMain() {
 
     // Archived view actions
     const handleRestore = useCallback(async (row: StudentRow) => {
-        if (!confirm(`Restore "${row.fullName}" back to active students?`)) return;
+        if (!(await confirmDialog({ title: "Restore?", message: `Restore "${row.fullName}" back to active students?`, type: "info", confirmText: "Restore" }))) return;
         await restoreStudent(row.id);
         await loadRows("archived");
     }, [loadRows]);
 
     const handlePermanentDelete = useCallback(async (row: StudentRow) => {
-        if (!confirm(`Permanently delete "${row.fullName}"? This cannot be undone.`)) return;
+        if (!(await confirmDialog({ title: "Delete permanently?", message: `Permanently delete "${row.fullName}"? This cannot be undone.`, type: "danger", confirmText: "Delete" }))) return;
         try {
             await permanentlyDeleteStudent(row.id);
             await loadRows("archived");

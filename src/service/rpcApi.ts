@@ -44,8 +44,12 @@ export interface RpcEnquiryRow {
     adminNotes?: string | null;
 
     batchSlot?: RpcBatchSlot | null;
+    rpto?: { id: number; name: string; city?: string | null } | null;
 
     // Payment
+    totalFee?: number | null;
+    amountPaid?: number | null;
+    balance?: number;
     paymentStatus?: string;
     razorpayOrderId?: string | null;
     razorpayPaymentId?: string | null;

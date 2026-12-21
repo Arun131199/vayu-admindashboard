@@ -14,6 +14,7 @@ import {
 import { toast } from "sonner";
 import { useAuth } from "../../../context/AuthContext";
 import { hasPermission } from "../../../utils/permissions";
+import { firstCouponUse, rupees, TARGET_LABELS, type CouponRedemption } from "../../../service/promoCouponApi";
 
 export interface MobileAppUsers {
     id: number;
@@ -26,6 +27,9 @@ export interface MobileAppUsers {
     referralCount: number;
     referredById: number | null;
     createdAt: string;
+    /** First coupon this user paid with, if any. */
+    firstCoupon?: CouponRedemption | null;
+    firstCouponCode?: string;
 }
 
 export default function MainPage() {
@@ -86,6 +90,25 @@ export default function MainPage() {
             )
         },
         {
+            key: "firstCoupon",
+            header: "First Coupon",
+            accessor: "firstCouponCode",
+            sortable: true,
+            cell: (row: MobileAppUsers) => row.firstCoupon ? (
+                <div className="text-xs leading-5">
+                    <span className="font-mono font-semibold text-emerald-700">{row.firstCoupon.code}</span>
+                    <span className="text-gray-500"> · {TARGET_LABELS[row.firstCoupon.target] ?? row.firstCoupon.target}</span>
+                    <div className="text-gray-600">
+                        <span className="line-through">{rupees(row.firstCoupon.originalAmount)}</span>
+                        {" → "}
+                        <span className="font-semibold text-gray-900">{rupees(row.firstCoupon.finalAmount)}</span>
+                    </div>
+                </div>
+            ) : (
+                <span className="text-gray-400">-</span>
+            )
+        },
+        {
             header: "Profile Image",
             accessor: "profileImage",
             key: "profileImage",
@@ -123,6 +146,22 @@ export default function MainPage() {
             );
 
             setMobileUsers(formattedUsers);
+
+            // First coupon use per user, in batches; the list still shows if this fails
+            try {
+                const ids = formattedUsers.map((u) => u.id);
+                const first: Record<string, CouponRedemption> = {};
+                for (let i = 0; i < ids.length; i += 400) {
+                    Object.assign(first, await firstCouponUse(ids.slice(i, i + 400)));
+                }
+                setMobileUsers(formattedUsers.map((u) => ({
+                    ...u,
+                    firstCoupon: first[String(u.id)] ?? null,
+                    firstCouponCode: first[String(u.id)]?.code ?? "",
+                })));
+            } catch {
+                // no coupon column data
+            }
 
         } catch (error) {
             reportLoadError(error, "Mobile users could not be loaded. Please refresh and try again");

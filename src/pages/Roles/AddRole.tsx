@@ -30,6 +30,7 @@ const VALID_ROLE_MODULES = new Set([
     "STUDENT",
     "DASHBOARD",
     "JOB",
+    "EVENT",
     "REPAIR",
     "BUSINESS_ENQUIRY",
     "NOTIFICATION",

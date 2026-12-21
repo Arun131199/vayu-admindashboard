@@ -57,6 +57,7 @@ const VALID_USER_MODULES = new Set([
     "STUDENT",
     "DASHBOARD",
     "JOB",
+    "EVENT",
     "REPAIR",
     "BUSINESS_ENQUIRY",
     "NOTIFICATION",

@@ -9,6 +9,7 @@ import {
     type AdminPayoutBoard,
     type PayoutStatus,
 } from "../../service/pilotApi";
+import { confirmDialog } from "../../component/Popup/confirmDialog";
 
 const inr = (n: number | null | undefined) => `₹${Math.round(Number(n || 0)).toLocaleString("en-IN")}`;
 const dt = (s: string | null | undefined) => (s ? new Date(s).toLocaleString() : "—");
@@ -50,7 +51,7 @@ export default function PilotPayoutsModal({ onClose, onOpenPilot }: { onClose: (
         const msg = pilotId
             ? "Send this pilot's pending earnings now?"
             : "Send pending earnings to ALL pilots with a verified account now? (This normally runs automatically every Monday.)";
-        if (!window.confirm(msg)) return;
+        if (!(await confirmDialog({ title: pilotId ? "Pay this pilot now?" : "Pay all pilots now?", message: msg, type: "warning", confirmText: "Send payout" }))) return;
         setRunning(pilotId ?? "all");
         try {
             const r = await runPilotPayouts(pilotId);

@@ -12,6 +12,7 @@ import {
     type NotificationRule,
     type RulePayload,
 } from "../../utils/notificationApi";
+import { confirmDialog } from "../../component/Popup/confirmDialog";
 
 interface RuleCardProps {
     rule: NotificationRule;
@@ -155,9 +156,12 @@ export default function NotificationRules() {
 
     const handleRun = async (dryRun: boolean) => {
         if (!dryRun) {
-            const confirmed = window.confirm(
-                "Run the cycle now? Eligible users will get a real push notification."
-            );
+            const confirmed = await confirmDialog({
+                title: "Run the cycle now?",
+                message: "Eligible users will get a real push notification.",
+                type: "warning",
+                confirmText: "Run now",
+            });
             if (!confirmed) return;
         }
         setRunning(true);

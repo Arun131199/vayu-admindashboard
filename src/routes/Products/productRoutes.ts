@@ -2,6 +2,8 @@ import Products from "../../pages/Products/Products";
 import AddProduct from "../../pages/Products/ProductsMain/AddProduct";
 import ProductsMain from "../../pages/Products/ProductsMain/ProductMain";
 import ProductCategories from "../../pages/Products/ProductsMain/ProductCategories";
+import ProductReviews from "../../pages/Products/ProductsMain/ProductReviews";
+import ProductView from "../../pages/Products/ProductsMain/ProductView";
 
 const productRoutes=[
     {
@@ -23,6 +25,14 @@ const productRoutes=[
             {
                 path:"categories",
                 Component:ProductCategories
+            },
+            {
+                path:"reviews",
+                Component:ProductReviews
+            },
+            {
+                path:"view/:id",
+                Component:ProductView
             }
         ]
     }

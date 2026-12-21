@@ -9,6 +9,7 @@ import { lazy, Suspense, useCallback, useEffect, useMemo, useState, type ReactEl
 import { getArchivedServices, restoreService, permanentlyDeleteService, type ServiceRow } from "../../service/serviceApi";
 import { useAuth } from "../../context/AuthContext";
 import Button from "../../component/Buttons/Button";
+import { confirmDialog } from "../../component/Popup/confirmDialog";
 
 type TableProps<T> = {
     mode?: "client" | "server";
@@ -86,13 +87,13 @@ export default function ArchivedServices() {
     }, [allRows]);
 
     const handleRestore = useCallback(async (row: ServiceRow) => {
-        if (!confirm(`Restore "${row.serviceName}" back to live services?`)) return;
+        if (!(await confirmDialog({ title: "Restore?", message: `Restore "${row.serviceName}" back to live services?`, type: "info", confirmText: "Restore" }))) return;
         await restoreService(row.id);
         loadArchived();
     }, [loadArchived]);
 
     const handlePermanentDelete = useCallback(async (row: ServiceRow) => {
-        if (!confirm(`Permanently delete "${row.serviceName}"? This cannot be undone.`)) return;
+        if (!(await confirmDialog({ title: "Delete permanently?", message: `Permanently delete "${row.serviceName}"? This cannot be undone.`, type: "danger", confirmText: "Delete" }))) return;
         try {
             await permanentlyDeleteService(row.id);
             loadArchived();

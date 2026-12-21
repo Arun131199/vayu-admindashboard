@@ -22,6 +22,7 @@ import {
     type ProjectStats,
 } from "../../../service/projectApi";
 import { useAuth } from "../../../context/AuthContext";
+import { confirmDialog } from "../../../component/Popup/confirmDialog";
 
 type TableProps<T> = {
     mode?: "client" | "server";
@@ -271,13 +272,13 @@ export default function ProjectMain() {
 
     // Archived view actions
     const handleRestore = useCallback(async (row: ProjectRow) => {
-        if (!confirm(`Restore "${row.projectName}" back to active projects?`)) return;
+        if (!(await confirmDialog({ title: "Restore?", message: `Restore "${row.projectName}" back to active projects?`, type: "info", confirmText: "Restore" }))) return;
         await restoreProject(row.id);
         await loadRows("archived");
     }, [loadRows]);
 
     const handlePermanentDelete = useCallback(async (row: ProjectRow) => {
-        if (!confirm(`Permanently delete "${row.projectName}"? This cannot be undone.`)) return;
+        if (!(await confirmDialog({ title: "Delete permanently?", message: `Permanently delete "${row.projectName}"? This cannot be undone.`, type: "danger", confirmText: "Delete" }))) return;
         try {
             await permanentlyDeleteProject(row.id);
             await loadRows("archived");

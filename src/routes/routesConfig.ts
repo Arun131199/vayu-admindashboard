@@ -23,10 +23,12 @@ import {
   Scale,
   Settings,
   Shield,
+  Sunset,
   TicketPercent,
   User2,
   Users,
   type LucideIcon,
+  School,
 } from "lucide-react";
 import type { ComponentType } from "react";
 import BookingAndEnquiry from "../pages/BookingAndEnquiry/BookingAndEnquiry";
@@ -47,6 +49,7 @@ import Calendar from "../pages/Calendar/Calendar";
 import Tasks from "../pages/Tasks/Tasks";
 import Notifications from "../pages/Notifications/Notifications";
 import RpcBatches from "../pages/RpcBatches/RpcBatches";
+import Rptos from "../pages/RpcBatches/Rptos";
 import CourseBatches from "../pages/CourseBatches/CourseBatches";
 import MobileUsersPage from "../pages/MobileUsers/MobileUsersPage";
 import PushNotifications from "../pages/PushNotifications/Notifications";
@@ -55,8 +58,9 @@ import MyAssignedTasks from "../pages/Tasks/MyAssignedTasks";
 import Jobs from "../pages/Jobs/Jobs";
 import JobCategories from "../pages/Jobs/JobCategories";
 import CourseCategories from "../pages/Courses/main/CourseCategories";
-import CouponUsageSection from "../pages/coupons/CouponUsageSection";
+import CouponsPage from "../pages/coupons/CouponsPage";
 import Pilots from "../pages/Pilots/Pilots";
+import AdminEventsPage from "../pages/events/AdminEventsPage";
 
 export type AppRouteItem = {
   name: string;
@@ -132,6 +136,13 @@ export const routesConfig: AppRouteItem[] = [
     moduleKey: "STUDENT",
   },
   {
+    name: "RPTOs",
+    path: "rptos",
+    icon: School,
+    element: Rptos,
+    moduleKey: "RPC",
+  },
+  {
     name: "RPC Batches",
     path: "rpc_batches",
     icon: CalendarClock,
@@ -153,6 +164,13 @@ export const routesConfig: AppRouteItem[] = [
     moduleKey: "PROJECT",
   },
   {
+    name: "App Events",
+    path: "mobile_app_events",
+    icon: Sunset,
+    element: AdminEventsPage,
+    moduleKey: "EVENT",
+  },
+  {
     name: "Mobile Users",
     path: "mobile-users",
     icon: CircleUserRound,
@@ -163,7 +181,7 @@ export const routesConfig: AppRouteItem[] = [
     name:"Coupons",
     path:"coupons",
     icon:TicketPercent,
-    element:CouponUsageSection,
+    element:CouponsPage,
     moduleKey:"COUPONS"
   },
   {

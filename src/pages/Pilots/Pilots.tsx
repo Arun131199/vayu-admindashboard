@@ -38,6 +38,7 @@ import PilotOverviewPanel from "./PilotOverviewPanel";
 
 import PilotPayoutAccountCard from "./PilotPayoutAccountCard";
 import PilotPayoutsModal from "./PilotPayoutsModal";
+import { promptDialog } from "../../component/Popup/confirmDialog";
 
 const STATUS_TABS: Array<{ key: PilotStatus | "ALL"; label: string }> = [
     { key: "ALL", label: "All" },
@@ -143,7 +144,7 @@ export default function Pilots() {
     const changeStatus = async (pilot: PilotRow, next: PilotStatus) => {
         let note: string | undefined;
         if (next === "REJECTED" || next === "SUSPENDED") {
-            const input = window.prompt(`Reason for ${next.toLowerCase()} (shown to the pilot):`, pilot.adminNote ?? "");
+            const input = await promptDialog({ title: `${next === "REJECTED" ? "Reject" : "Suspend"} ${pilot.fullName}?`, message: `Reason for ${next.toLowerCase()}. The pilot will see this.`, defaultValue: pilot.adminNote ?? "", type: "danger", confirmText: next === "REJECTED" ? "Reject" : "Suspend" });
             if (input === null) return;
             note = input;
         }
@@ -453,8 +454,8 @@ function PilotDrawer({
     };
 
     const verifyKyc = () => run(() => reviewPilotKyc(pilot.id, "VERIFIED"), "KYC verified");
-    const rejectKyc = () => {
-        const note = window.prompt("What should the pilot fix? (shown in the pilot app)", pilot.kycNote ?? "");
+    const rejectKyc = async () => {
+        const note = await promptDialog({ title: "Reject KYC", message: "What should the pilot fix? This is shown in the pilot app.", defaultValue: pilot.kycNote ?? "", type: "danger", confirmText: "Reject KYC", required: true });
         if (!note) return;
         run(() => reviewPilotKyc(pilot.id, "REJECTED", note), "KYC rejected. Pilot asked to re-upload");
     };

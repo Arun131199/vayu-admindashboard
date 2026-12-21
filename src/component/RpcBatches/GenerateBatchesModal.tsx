@@ -16,20 +16,24 @@ import {
 
 type Props = {
     open: boolean;
+    rptoId: number;
+    rptoName: string;
     onClose: () => void;
     onDone: () => void;
 };
 
-const ALL_DAYS: BatchDay[] = ["MONDAY", "THURSDAY"];
+// In Date.getDay() order
+const ALL_DAYS: BatchDay[] = ["SUNDAY", "MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY", "SATURDAY"];
+const DEFAULT_DAYS: BatchDay[] = ["MONDAY", "THURSDAY"];
 
 const inputClass =
     "w-full rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 dark:text-white px-3 py-2 outline-none focus:border-yellow-500";
 const labelClass = "block text-sm font-medium mb-1 dark:text-gray-200";
 
-export default function GenerateBatchesModal({ open, onClose, onDone }: Props) {
+export default function GenerateBatchesModal({ open, rptoId, rptoName, onClose, onDone }: Props) {
     const [startDate, setStartDate] = useState<string>(todayISO());
     const [months, setMonths] = useState<number>(1);
-    const [days, setDays] = useState<BatchDay[]>(ALL_DAYS);
+    const [days, setDays] = useState<BatchDay[]>(DEFAULT_DAYS);
     const [maxStudents, setMaxStudents] = useState<number>(5);
     const [saving, setSaving] = useState(false);
     const endDate = useMemo(() => {
@@ -37,19 +41,15 @@ export default function GenerateBatchesModal({ open, onClose, onDone }: Props) {
         return toISODate(addMonthsMinusOneDay(parseISODate(startDate), months));
     }, [startDate, months]);
 
-    const preview = useMemo(() => {
-        const counts: Record<BatchDay, number> = { MONDAY: 0, THURSDAY: 0 };
-        if (!startDate || !endDate) return counts;
+    const totalBatches = useMemo(() => {
+        let count = 0;
+        if (!startDate || !endDate) return count;
         const end = parseISODate(endDate);
         for (let d = parseISODate(startDate); d <= end; d.setDate(d.getDate() + 1)) {
-            const dow = d.getDay();
-            if (dow === 1 && days.includes("MONDAY")) counts.MONDAY += 1;
-            if (dow === 4 && days.includes("THURSDAY")) counts.THURSDAY += 1;
+            if (days.includes(ALL_DAYS[d.getDay()])) count += 1;
         }
-        return counts;
+        return count;
     }, [startDate, endDate, days]);
-
-    const totalBatches = preview.MONDAY + preview.THURSDAY;
 
     const toggleDay = (day: BatchDay) => {
         setDays((prev) => (prev.includes(day) ? prev.filter((d) => d !== day) : [...prev, day]));
@@ -71,7 +71,7 @@ export default function GenerateBatchesModal({ open, onClose, onDone }: Props) {
 
         setSaving(true);
         try {
-            const result = await generateRpcBatches({ startDate, endDate, days, maxStudents });
+            const result = await generateRpcBatches({ rptoId, startDate, endDate, days, maxStudents });
             if (result.created === 0) {
                 toast.info("No new batches created. These dates already exist.");
             } else {
@@ -89,7 +89,7 @@ export default function GenerateBatchesModal({ open, onClose, onDone }: Props) {
     };
 
     return (
-        <Modal open={open} title="Generate Batches" onClose={onClose} size="md">
+        <Modal open={open} title={`Generate Batches · ${rptoName}`} onClose={onClose} size="md">
             <div className="space-y-4">
                 <div className="grid grid-cols-2 gap-4">
                     <div>
@@ -123,7 +123,7 @@ export default function GenerateBatchesModal({ open, onClose, onDone }: Props) {
 
                 <div>
                     <label className={labelClass}>Batch days (every week)</label>
-                    <div className="flex gap-4">
+                    <div className="flex flex-wrap gap-x-4 gap-y-2">
                         {ALL_DAYS.map((day) => (
                             <label key={day} className="flex items-center gap-2 cursor-pointer dark:text-gray-200">
                                 <input
@@ -150,8 +150,7 @@ export default function GenerateBatchesModal({ open, onClose, onDone }: Props) {
                 </div>
 
                 <div className="rounded-lg bg-yellow-50 dark:bg-gray-800 border border-yellow-200 dark:border-gray-700 p-3 text-sm dark:text-gray-200">
-                    <span className="font-semibold">{totalBatches}</span> batch(es) will be created
-                    {" "}({preview.MONDAY} Monday, {preview.THURSDAY} Thursday) with{" "}
+                    <span className="font-semibold">{totalBatches}</span> batch(es) will be created with{" "}
                     <span className="font-semibold">{maxStudents || 0}</span> seats each. Dates that already
                     have a batch are skipped.
                 </div>

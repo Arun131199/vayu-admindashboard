@@ -4,10 +4,12 @@ import api from "./api";
 
 export type SlotStatus = "AVAILABLE" | "FULL";
 export type PaymentStatus = "PENDING" | "SUCCESS" | "FAILED" | "REFUNDED";
-export type BatchDay = "MONDAY" | "THURSDAY";
+export type BatchDay = "MONDAY" | "TUESDAY" | "WEDNESDAY" | "THURSDAY" | "FRIDAY" | "SATURDAY" | "SUNDAY";
 
 export interface RpcBatch {
   id: number;
+  rptoId: number | null;
+  rptoName: string | null;
   batchDate: string; 
   batchName: string;
   maxStudents: number;
@@ -19,6 +21,10 @@ export interface RpcBatch {
 
 export interface RpcBatchStudent {
   rpcEnrollId: number;
+  totalFee: number | null;
+  amountPaid: number | null;
+  /** What a confirmed student still has to pay. */
+  balance: number;
   enrollmentId: string;
   username: string;
   email: string;
@@ -34,6 +40,7 @@ export interface RpcBatchDetail {
 }
 
 export interface GenerateBatchPayload {
+  rptoId: number;
   startDate: string;
   endDate: string;
   days: BatchDay[];
@@ -50,8 +57,8 @@ const BASE = "admin/rpc/batches";
 
 export const getErrorMessage = (err: unknown, fallback = "Something went wrong"): string => errorText(err, fallback);
 
-export const getRpcBatches = async (): Promise<RpcBatch[]> => {
-  const res = await api.get(BASE);
+export const getRpcBatches = async (rptoId: number): Promise<RpcBatch[]> => {
+  const res = await api.get(BASE, { params: { rptoId } });
   return res.data?.data ?? [];
 };
 
@@ -75,8 +82,8 @@ export const generateRpcBatches = async (payload: GenerateBatchPayload): Promise
   return res.data?.data;
 };
 
-export const createRpcBatch = async (batchDate: string, maxStudents: number): Promise<RpcBatch> => {
-  const res = await api.post(BASE, { batchDate, maxStudents });
+export const createRpcBatch = async (rptoId: number, batchDate: string, maxStudents: number): Promise<RpcBatch> => {
+  const res = await api.post(BASE, { rptoId, batchDate, maxStudents });
   return res.data?.data;
 };
 
@@ -105,6 +112,8 @@ export interface WalkInPayload {
   username: string;
   mobile: string;
   paymentStatus: "SUCCESS" | "PENDING";
+  /** Rupees collected now. Left out: the full fee. */
+  amountPaid?: number;
   paymentNote?: string;
   email?: string;
   age?: string;
@@ -120,7 +129,7 @@ export const addWalkInRpcStudent = async (batchId: number, payload: WalkInPayloa
   return res.data;
 };
 
-export const markRpcStudentPaid = async (batchId: number, rpcEnrollId: number, paymentNote?: string) => {
-  const res = await api.patch(`${BASE}/${batchId}/mark-paid`, { rpcEnrollId, paymentNote });
+export const markRpcStudentPaid = async (batchId: number, rpcEnrollId: number, amount?: number, paymentNote?: string) => {
+  const res = await api.patch(`${BASE}/${batchId}/mark-paid`, { rpcEnrollId, amount, paymentNote });
   return res.data;
 };

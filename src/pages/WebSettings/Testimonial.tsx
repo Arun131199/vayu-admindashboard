@@ -16,6 +16,7 @@ import {
 } from "../../service/testimonialApi";
 import AnimatedLoadingSkeleton from "../../component/Skeleton/AnimatedLoadingSkeleton";
 import { hasPermission } from "../../utils/permissions";
+import { confirmDialog } from "../../component/Popup/confirmDialog";
 
 export default function Testimonial() {
     const { permissions } = useAuth();
@@ -78,7 +79,7 @@ export default function Testimonial() {
     };
 
     const handleDelete = async (id: number) => {
-        if (!confirm("Delete this testimonial? This cannot be undone.")) return;
+        if (!(await confirmDialog({ title: "Delete?", message: "Delete this testimonial? This cannot be undone.", type: "danger", confirmText: "Delete" }))) return;
         try {
             const res = await deleteTestimonial(id);
             if (res?.success) {

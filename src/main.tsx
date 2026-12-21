@@ -9,6 +9,7 @@ import store from "./redux/store/store.ts"
 import { Toaster, toast } from "sonner"
 import { errorText } from "./utils/friendlyError"
 import { Analytics } from "@vercel/analytics/react"
+import { ConfirmDialogHost } from "./component/Popup/ConfirmDialogHost"
 
 // Clicks whose handler has no catch of its own would otherwise fail without a word.
 window.addEventListener("unhandledrejection", (event) => {
@@ -25,6 +26,7 @@ createRoot(document.getElementById('root')!).render(
         <RouterProvider router={router} />
         <Analytics />
         <Toaster duration={4000} position='top-right' richColors closeButton />
+        <ConfirmDialogHost />
       </Provider>
     </AuthProvider>
   </StrictMode>,

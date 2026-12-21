@@ -9,6 +9,7 @@ import Modal from "../../component/Table/Modal";
 import type { ColumnDef } from "../../component/Table/tableTypes";
 import { hasPermission } from "../../utils/permissions";
 import { archiveRecords, getArchivedIds, restoreRecord } from "../../service/archiveApi";
+import { confirmDialog } from "../../component/Popup/confirmDialog";
 
 export type RepairStatus =
     | "PENDING"
@@ -95,7 +96,7 @@ export default function AdminRepairRequests() {
     };
 
     const handleRestore = async (row: DroneRepairItem) => {
-        if (!confirm("Restore this repair request back to active requests?")) return;
+        if (!(await confirmDialog({ title: "Restore?", message: "Restore this repair request back to active requests?", type: "info", confirmText: "Restore" }))) return;
         try {
             await restoreRecord("REPAIR", row.id);
             toast.success("Repair request restored");

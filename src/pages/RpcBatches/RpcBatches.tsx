@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { CalendarClock, CalendarPlus, Info, Plus, Users } from "lucide-react";
+import { CalendarClock, CalendarPlus, Info, Plus, School, Users } from "lucide-react";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
 import BreadCrump from "../../component/BreadCrump/BreadCrump";
 import Button from "../../component/Buttons/Button";
@@ -16,6 +17,7 @@ import {
     getUnassignedRpcStudents,
     type RpcBatch,
 } from "../../service/rpcBatchApi";
+import { getRptos, rupees, type Rpto } from "../../service/rptoApi";
 import { formatBatchDate, parseISODate } from "../../utils/rpcBatchDate";
 
 type Filter = "upcoming" | "past" | "all";
@@ -32,6 +34,13 @@ export default function RpcBatches() {
     const canUpdate = permissions?.includes("RPC_UPDATE");
     const canDelete = permissions?.includes("RPC_DELETE");
 
+    const navigate = useNavigate();
+    const [params, setParams] = useSearchParams();
+    const [rptos, setRptos] = useState<Rpto[]>([]);
+    // The RPTO in the address, else the main one (first in the list)
+    const rpto = rptos.find((r) => String(r.id) === params.get("rpto")) ?? rptos[0] ?? null;
+    const rptoId = rpto?.id ?? null;
+
     const [batches, setBatches] = useState<RpcBatch[]>([]);
     const [unassignedCount, setUnassignedCount] = useState(0);
     const [loading, setLoading] = useState(false);
@@ -47,11 +56,18 @@ export default function RpcBatches() {
 
     const breadCrumpOptions = useMemo(() => [{ id: 1, label: "RPC Batches" }], []);
 
+    useEffect(() => {
+        getRptos()
+            .then(setRptos)
+            .catch((err) => setError(getErrorMessage(err, "Failed to load RPTOs")));
+    }, []);
+
     const loadBatches = useCallback(async () => {
+        if (rptoId === null) return;
         setLoading(true);
         setError(null);
         try {
-            const data = await getRpcBatches();
+            const data = await getRpcBatches(rptoId);
             setBatches(data);
             if (canUpdate) {
                 const unassigned = await getUnassignedRpcStudents();
@@ -63,7 +79,7 @@ export default function RpcBatches() {
         } finally {
             setLoading(false);
         }
-    }, [canUpdate]);
+    }, [canUpdate, rptoId]);
 
     useEffect(() => {
         loadBatches();
@@ -131,15 +147,42 @@ export default function RpcBatches() {
                     breadCrumpActive={false}
                     options={breadCrumpOptions}
                     title="RPC Batches"
-                    subtitles="Create Monday / Thursday batches and manage seats"
+                    subtitles="Create batches for each RPTO and manage seats"
                 />
-                {canWrite && (
-                    <div className="flex items-center gap-3">
+                <div className="flex items-center gap-3">
+                    <Button buttonText="RPTOs" icon={School} varient="secondary" onClick={() => navigate("/admin-dashboard/rptos")} />
+                    {canWrite && rpto && <>
                         <Button buttonText="Generate Batches" icon={CalendarPlus} varient="primary" onClick={() => setGenerateOpen(true)} />
                         <Button buttonText="Add Batch" icon={Plus} onClick={openCreate} />
-                    </div>
-                )}
+                    </>}
+                </div>
             </section>
+
+            {rpto && (
+                <section className="flex flex-wrap items-center gap-3 rounded-md bg-white dark:bg-gray-900 shadow-xl p-4">
+                    <label className="flex items-center gap-3 font-medium dark:text-gray-200">
+                        RPTO
+                        <select
+                            className="rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 dark:text-white px-3 py-2 outline-none focus:border-yellow-500"
+                            value={rpto.id}
+                            onChange={(e) => {
+                                setBatches([]);
+                                setParams({ rpto: e.target.value }, { replace: true });
+                            }}
+                        >
+                            {rptos.map((r) => (
+                                <option key={r.id} value={r.id}>
+                                    {r.name}{r.city ? `, ${r.city}` : ""}{r.active ? "" : " (hidden)"}
+                                </option>
+                            ))}
+                        </select>
+                    </label>
+                    <span className="text-sm text-gray-500 dark:text-gray-400">
+                        Fee {rupees(rpto.fee)}
+                        {rpto.initialAmount != null ? ` · Initial payment ${rupees(rpto.initialAmount)}` : " · Full payment only"}
+                    </span>
+                </section>
+            )}
 
             {error && <p className="text-red-500">{error}</p>}
 
@@ -258,18 +301,22 @@ export default function RpcBatches() {
                 </div>
             </section>
 
-            <GenerateBatchesModal
+            {rpto && <GenerateBatchesModal
                 open={generateOpen}
+                rptoId={rpto.id}
+                rptoName={rpto.name}
                 onClose={() => setGenerateOpen(false)}
                 onDone={loadBatches}
-            />
+            />}
 
-            <BatchFormModal
+            {rpto && <BatchFormModal
                 open={formOpen}
+                rptoId={rpto.id}
+                rptoName={rpto.name}
                 batch={editBatch}
                 onClose={() => setFormOpen(false)}
                 onDone={loadBatches}
-            />
+            />}
 
             <BatchDetailModal
                 open={detailId !== null}

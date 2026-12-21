@@ -11,6 +11,8 @@ import { formatBatchDate, parseISODate, todayISO } from "../../utils/rpcBatchDat
 
 type Props = {
     open: boolean;
+    rptoId: number;
+    rptoName: string;
     batch: RpcBatch | null;
     onClose: () => void;
     onDone: () => void;
@@ -20,7 +22,7 @@ const inputClass =
     "w-full rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 dark:text-white px-3 py-2 outline-none focus:border-yellow-500";
 const labelClass = "block text-sm font-medium mb-1 dark:text-gray-200";
 
-export default function BatchFormModal({ open, batch, onClose, onDone }: Props) {
+export default function BatchFormModal({ open, rptoId, rptoName, batch, onClose, onDone }: Props) {
     const isEdit = batch !== null;
     const [batchDate, setBatchDate] = useState<string>(todayISO());
     const [maxStudents, setMaxStudents] = useState<number>(5);
@@ -47,11 +49,6 @@ export default function BatchFormModal({ open, batch, onClose, onDone }: Props) 
                 toast.error("Select a batch date");
                 return;
             }
-            const dow = parseISODate(batchDate).getDay();
-            if (dow !== 1 && dow !== 4) {
-                toast.error("Batch date must be a Monday or Thursday");
-                return;
-            }
         }
 
         setSaving(true);
@@ -60,7 +57,7 @@ export default function BatchFormModal({ open, batch, onClose, onDone }: Props) 
                 await updateRpcBatchSeats(batch.id, maxStudents);
                 toast.success("Seats updated");
             } else {
-                await createRpcBatch(batchDate, maxStudents);
+                await createRpcBatch(rptoId, batchDate, maxStudents);
                 toast.success("Batch created");
             }
             onDone();
@@ -74,13 +71,13 @@ export default function BatchFormModal({ open, batch, onClose, onDone }: Props) 
     };
 
     return (
-        <Modal open={open} title={isEdit ? "Edit Seats" : "Add Batch"} onClose={onClose} size="sm">
+        <Modal open={open} title={`${isEdit ? "Edit Seats" : "Add Batch"} · ${rptoName}`} onClose={onClose} size="sm">
             <div className="space-y-4">
                 {isEdit && batch ? (
                     <div className="text-sm dark:text-gray-200">
                         <p>
                             <span className="font-semibold">{formatBatchDate(batch.batchDate)}</span> (
-                            {batch.batchDate.charAt(0) + batch.batchDate.slice(1).toLowerCase()})
+                            {parseISODate(batch.batchDate).toLocaleDateString("en-IN", { weekday: "long" })})
                         </p>
                         <p className="text-gray-500 dark:text-gray-400">
                             {batch.bookedStudents} student(s) already booked, so seats cannot go below{" "}
@@ -89,7 +86,7 @@ export default function BatchFormModal({ open, batch, onClose, onDone }: Props) 
                     </div>
                 ) : (
                     <div>
-                        <label className={labelClass}>Batch date (Monday or Thursday)</label>
+                        <label className={labelClass}>Batch date</label>
                         <input
                             type="date"
                             className={inputClass}

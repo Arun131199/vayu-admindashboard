@@ -8,6 +8,7 @@ import api from "../../service/api";
 import { toast } from "sonner";
 import { useAuth } from "../../context/AuthContext";
 import { hasPermission } from "../../utils/permissions";
+import { confirmDialog } from "../../component/Popup/confirmDialog";
 
 
 export interface CouponUsageRow {
@@ -54,7 +55,7 @@ export default function CouponUsageSection() {
     };
 
     const handleRestore = async (row: CouponUsageRow) => {
-        if (!confirm(`Show "${row.code}" in the coupon usage report again?`)) return;
+        if (!(await confirmDialog({ title: "Show again?", message: `Show "${row.code}" in the coupon usage report again?`, type: "info", confirmText: "Show" }))) return;
         try {
             await api.patch(`/v1/coupons/admin/usage/${encodeURIComponent(row.code)}/restore`);
             toast.success(`Coupon "${row.code}" restored`);

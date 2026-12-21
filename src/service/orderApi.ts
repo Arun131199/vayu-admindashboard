@@ -37,6 +37,10 @@ export interface OrderRow {
   refundId?: string | null;
   refundFailureReason?: string | null;
   refundedAt?: string | null;
+  courierName?: string | null;
+  trackingNumber?: string | null;
+  trackingUrl?: string | null;
+  shipmentUpdatedAt?: string | null;
 }
 
 export const getAllOrders = async (): Promise<OrderRow[]> => {
@@ -97,4 +101,17 @@ export const importOrders = async (file: File) => {
     headers: { "Content-Type": "multipart/form-data" },
   });
   return res.data;
+};
+/** Courier and tracking ID the customer sees in the app's Track Order. */
+export const saveOrderShipment = async (
+  orderId: number,
+  shipment: { courierName: string; trackingNumber: string; trackingUrl?: string }
+): Promise<OrderRow> => {
+  const res = await api.put(`v1/products/orders/${orderId}/shipment`, shipment);
+  return res.data?.data;
+};
+
+export const clearOrderShipment = async (orderId: number): Promise<OrderRow> => {
+  const res = await api.delete(`v1/products/orders/${orderId}/shipment`);
+  return res.data?.data;
 };

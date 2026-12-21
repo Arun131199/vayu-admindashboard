@@ -5,6 +5,8 @@ import BreadCrump from "../../component/BreadCrump/BreadCrump";
 import { ArrowLeft, Mail, Phone, Calendar, User, MessageSquare, MapPin, Package, GraduationCap, IdCard, RefreshCw, UserCheck, CreditCard } from "lucide-react";
 import { useEffect, useState } from "react";
 import { getOrderById, type OrderRow } from "../../service/orderApi";
+import OrderShipmentPanel from "../../component/Booking/OrderShipmentPanel";
+import CouponUsedPanel from "../../component/Booking/CouponUsedPanel";
 import { getServiceEnrollmentById, type ServiceEnrollmentRow } from "../../service/serviceEnrollmentApi";
 import { getCourseEnrollmentById, type CourseEnrollmentRow } from "../../service/courseEnrollmentApi";
 import { getRpcById, rpcDocuments, type RpcEnquiryRow } from "../../service/rpcApi";
@@ -161,7 +163,9 @@ export default function ViewBookingEnquiry() {
                     <Field icon={MapPin} label="Address" value={`${o.address}, ${o.city}, ${o.state} - ${o.postalCode}`} />
                     <Field icon={Calendar} label="Ordered On" value={o.orderedAt ? new Date(o.orderedAt).toLocaleString("en-IN") : "-"} />
                     <Field icon={Package} label="Amount" value={`₹${o.totalAmount?.toLocaleString("en-IN")}`} />
+                    <CouponUsedPanel reference={o.orderId} payment={o.paymentId} />
                     <OrderRefundPanel order={o} onChange={setData} />
+                    <OrderShipmentPanel order={o} onChange={setData} />
                     <div className="md:col-span-2">
                         <label className="text-sm font-semibold text-gray-600 dark:text-gray-400">Items</label>
                         <div className="mt-2 space-y-2">
@@ -209,6 +213,7 @@ export default function ViewBookingEnquiry() {
                     />
                     <Field icon={CreditCard} label="Payment Status" value={s.paymentStatus || "N/A"} />
                     <Field icon={CreditCard} label="Payment Reference" value={s.paymentReference || "N/A"} />
+                    <CouponUsedPanel reference={s.serviceEnrollmentId} payment={s.paymentReference} />
                     <ServiceCancelPanel booking={s} />
                     <ServiceReschedulePanel booking={s} onChanged={fetchLatest} />
                     {s.additionalNotes && (
@@ -233,6 +238,7 @@ export default function ViewBookingEnquiry() {
                     <Field icon={GraduationCap} label="Course" value={c.courseName} />
                     <Field icon={Calendar} label="Enrolled On" value={c.enrolledAt ? new Date(c.enrolledAt).toLocaleString("en-IN") : "-"} />
                     <Field icon={Calendar} label="Progress" value={`${c.progressPercent}%`} />
+                    <CouponUsedPanel reference={c.enrollmentId} payment={c.paymentId || c.paymentReference} />
                     {c.completedAt && <Field icon={Calendar} label="Completed On" value={new Date(c.completedAt).toLocaleString("en-IN")} />}
                     {c.certificateUrl && (
                         <Field icon={Package} label="Certificate" value="Download" link={c.certificateUrl} />
@@ -306,6 +312,16 @@ export default function ViewBookingEnquiry() {
                 <Field icon={User} label="Age / Gender" value={`${r.age} / ${r.gender}`} />
                 <Field icon={MapPin} label="Address" value={`${r.address}, ${r.city}, ${r.state} - ${r.postalCode}, ${r.country}`} />
                 <Field icon={Calendar} label="Submitted On" value={r.createdAt ? new Date(r.createdAt).toLocaleString("en-IN") : "-"} />
+                <Field icon={GraduationCap} label="RPTO" value={r.rpto ? [r.rpto.name, r.rpto.city].filter(Boolean).join(", ") : "Not chosen yet"} />
+                <Field icon={Calendar} label="Batch Date" value={r.batchSlot ? new Date(r.batchSlot.batchDate).toLocaleDateString("en-IN") : "Not chosen yet"} />
+                <Field
+                    icon={CreditCard}
+                    label="Payment"
+                    value={r.paymentStatus !== "SUCCESS"
+                        ? "Not paid"
+                        : `₹${Number(r.amountPaid ?? 0).toLocaleString("en-IN")} paid` + (r.balance ? `, ₹${r.balance.toLocaleString("en-IN")} balance due` : " (full)")}
+                />
+                <CouponUsedPanel reference={r.enrollmentId} />
                 <Field
                     icon={UserCheck}
                     label="Assigned To"

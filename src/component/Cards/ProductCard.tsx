@@ -1,4 +1,4 @@
-import { Pencil, Trash2, PackageOpen } from "lucide-react";
+import { Pencil, Trash2, PackageOpen, ArchiveRestore } from "lucide-react";
 import SkeletonBlock from "../Skeleton/SkeletonBlock";
 import useInitialLoading from "../../hooks/useInitialLoading";
 
@@ -16,6 +16,11 @@ type productData = {
     data: productDataProps[];
     onClickEdit?: (id: number | string) => void;
     onClickDelete?: (id: number | string) => void;
+    /** Opens the product page when the photo or name is clicked. */
+    onClickView?: (id: number | string) => void;
+    /** "restore": the first button restores instead of editing (archive list). */
+    editMode?: "edit" | "restore";
+    deleteLabel?: string;
     loading?: boolean;
     skeletonCount?: number;
 };
@@ -60,6 +65,9 @@ export default function ProductCard({
     data,
     onClickEdit,
     onClickDelete,
+    onClickView,
+    editMode = "edit",
+    deleteLabel = "Delete",
     loading = false,
     skeletonCount = 6,
 }: productData) {
@@ -135,7 +143,10 @@ export default function ProductCard({
                             className="group flex flex-col bg-white dark:bg-gray-900 rounded-2xl border border-gray-100 dark:border-gray-800 shadow-sm hover:shadow-lg hover:-translate-y-0.5 focus-within:shadow-lg focus-within:-translate-y-0.5 transition-all duration-300 ease-out overflow-hidden"
                         >
                             {/* Image */}
-                            <div className="relative overflow-hidden bg-gray-100 dark:bg-slate-800 h-52">
+                            <div
+                                className={`relative overflow-hidden bg-gray-100 dark:bg-slate-800 h-52 ${onClickView ? "cursor-pointer" : ""}`}
+                                onClick={onClickView ? () => onClickView(item.id) : undefined}
+                            >
                                 <img
                                     src={item.imageUrl}
                                     alt={item.modelName}
@@ -160,8 +171,9 @@ export default function ProductCard({
                                     {item.type}
                                 </p>
                                 <h3
-                                    className="mt-1 text-lg font-bold text-gray-900 dark:text-white line-clamp-1"
+                                    className={`mt-1 text-lg font-bold text-gray-900 dark:text-white line-clamp-1 ${onClickView ? "cursor-pointer hover:text-amber-600" : ""}`}
                                     title={item.modelName}
+                                    onClick={onClickView ? () => onClickView(item.id) : undefined}
                                 >
                                     {item.modelName}
                                 </h3>
@@ -194,11 +206,11 @@ export default function ProductCard({
                                             onClickEdit ? () => onClickEdit(item.id) : undefined
                                         }
                                         disabled={!onClickEdit}
-                                        aria-label={`Edit ${item.modelName}`}
+                                        aria-label={`${editMode === "restore" ? "Restore" : "Edit"} ${item.modelName}`}
                                         className="flex-1 inline-flex items-center justify-center gap-2 rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 px-4 py-2.5 text-sm font-semibold text-gray-700 dark:text-gray-200 transition-colors hover:border-amber-500 hover:bg-amber-50 hover:text-amber-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-500 focus-visible:ring-offset-2 dark:hover:border-amber-400 dark:hover:bg-amber-950/30 dark:hover:text-amber-400 dark:focus-visible:ring-offset-gray-900 disabled:cursor-not-allowed disabled:opacity-50"
                                     >
-                                        <Pencil size={16} strokeWidth={2.25} />
-                                        <span>Edit</span>
+                                        {editMode === "restore" ? <ArchiveRestore size={16} strokeWidth={2.25} /> : <Pencil size={16} strokeWidth={2.25} />}
+                                        <span>{editMode === "restore" ? "Restore" : "Edit"}</span>
                                     </button>
 
                                     <button
@@ -209,7 +221,8 @@ export default function ProductCard({
                                                 : undefined
                                         }
                                         disabled={!onClickDelete}
-                                        aria-label={`Delete ${item.modelName}`}
+                                        aria-label={`${deleteLabel} ${item.modelName}`}
+                                        title={deleteLabel}
                                         className="inline-flex h-11 w-11 items-center justify-center rounded-lg bg-red-50 text-red-600 transition-colors hover:bg-red-600 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-red-500 focus-visible:ring-offset-2 dark:bg-red-950/40 dark:text-red-400 dark:hover:bg-red-600 dark:hover:text-white dark:focus-visible:ring-offset-gray-900 disabled:cursor-not-allowed disabled:opacity-50"
                                     >
                                         <Trash2 size={18} strokeWidth={2.25} />

@@ -9,6 +9,7 @@ import Table from "../../component/Table/Table";
 import Modal from "../../component/Table/Modal";
 import { hasPermission } from "../../utils/permissions";
 import { archiveRecords, getArchivedIds, restoreRecord } from "../../service/archiveApi";
+import { confirmDialog } from "../../component/Popup/confirmDialog";
 
 
 export type BusinessEnquiryStatus =
@@ -96,7 +97,7 @@ export default function AdminBusinessEnquiries() {
     };
 
     const handleRestore = async (row: BusinessEnquiryItem) => {
-        if (!confirm("Restore this business enquiry back to active enquiries?")) return;
+        if (!(await confirmDialog({ title: "Restore?", message: "Restore this business enquiry back to active enquiries?", type: "info", confirmText: "Restore" }))) return;
         try {
             await restoreRecord("BUSINESS", row.id);
             toast.success("Business enquiry restored");

@@ -23,6 +23,7 @@ import {
 import { toast } from "sonner";
 import { useAuth } from "../../context/AuthContext";
 import { hasPermission } from "../../utils/permissions";
+import { confirmDialog } from "../../component/Popup/confirmDialog";
 
 
 export interface modulePermission {
@@ -82,7 +83,7 @@ export default function UserManagement() {
     };
 
     const handleRestore = async (row: userData) => {
-        if (!confirm(`Restore "${row.name}"? Their login will be activated again.`)) return;
+        if (!(await confirmDialog({ title: "Restore?", message: `Restore "${row.name}"? Their login will be activated again.`, type: "info", confirmText: "Restore" }))) return;
         try {
             const res = await restoreCompanyUser(parseInt(row.id));
             if (res?.success) {
@@ -310,8 +311,8 @@ export default function UserManagement() {
                             {canDelete && <Button
                                 buttonText="Delete Permanently"
                                 varient="danger"
-                                onClick={() => {
-                                    if (confirm(`Permanently delete "${row.name}"? This cannot be undone.`)) {
+                                onClick={async () => {
+                                    if (await confirmDialog({ title: "Delete permanently?", message: `Permanently delete "${row.name}"? This cannot be undone.`, type: "danger", confirmText: "Delete" })) {
                                         deleteUsers(parseInt(row.id));
                                     }
                                 }}

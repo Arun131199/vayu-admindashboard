@@ -12,6 +12,7 @@ import {
     updateProductCategory,
     type ProductCategory,
 } from "../../../service/productCategoryApi";
+import { confirmDialog } from "../../../component/Popup/confirmDialog";
 
 type FormState = { id: number | null; name: string; description: string; icon: string; displayOrder: string; active: boolean };
 const EMPTY: FormState = { id: null, name: "", description: "", icon: "pricetags-outline", displayOrder: "", active: true };
@@ -119,7 +120,7 @@ export default function ProductCategories() {
             setError(`${c.productCount} product(s) use "${c.name}". Move them to another category or turn it off instead.`);
             return;
         }
-        if (!window.confirm(`Delete category "${c.name}"?`)) return;
+        if (!(await confirmDialog({ title: "Delete?", message: `Delete category "${c.name}"?`, type: "danger", confirmText: "Delete" }))) return;
         try {
             await deleteProductCategory(c.id);
             await load();

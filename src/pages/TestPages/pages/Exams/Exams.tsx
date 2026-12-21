@@ -19,6 +19,7 @@ import {
 } from "../../../../utils/examApi";
 import { hasPermission } from "../../../../utils/permissions";
 import { defaultTableActionFeatures } from "../../../../utils/tableDataProps";
+import { confirmDialog } from "../../../../component/Popup/confirmDialog";
 
 const DEFAULT_PRICE = 100;
 
@@ -58,7 +59,7 @@ export default function Exams() {
     }, [loadExams]);
 
     const handleRestore = useCallback(async (row: ExamResponse) => {
-        if (!confirm(`Restore "${row.title}"? It stays closed until you make it live again.`)) return;
+        if (!(await confirmDialog({ title: "Restore?", message: `Restore "${row.title}"? It stays closed until you make it live again.`, type: "info", confirmText: "Restore" }))) return;
         try {
             await restoreExam(row.id);
             toast.success("Exam restored");

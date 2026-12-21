@@ -26,6 +26,7 @@ import {
     type CourseRow,
 } from "../../../service/courseApi";
 import { useAuth } from "../../../context/AuthContext";
+import { confirmDialog } from "../../../component/Popup/confirmDialog";
 
 export default function CourseCategories() {
     const navigate = useNavigate();
@@ -157,7 +158,7 @@ export default function CourseCategories() {
     };
 
     const handleDeleteCategory = async (category: CourseCategoryItem) => {
-        if (!confirm(`Delete category "${category.name}"?`)) return;
+        if (!(await confirmDialog({ title: "Delete?", message: `Delete category "${category.name}"?`, type: "danger", confirmText: "Delete" }))) return;
         try {
             const res = await deleteCourseCategory(category.id);
             if (res?.success === false) {

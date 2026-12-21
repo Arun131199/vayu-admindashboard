@@ -20,6 +20,7 @@ import ConfirmationPopup from "../../component/Popup/ConfirmationPopup";
 import { hasPermission } from "../../utils/permissions";
 import { archiveRecords, getArchivedIds, restoreRecord } from "../../service/archiveApi";
 import { defaultTableActionFeatures } from "../../utils/tableDataProps";
+import { confirmDialog } from "../../component/Popup/confirmDialog";
 
 const AGE_OPTIONS = [
     { value: 0, label: "Any time" },
@@ -159,7 +160,7 @@ export default function PushNotifications() {
             toast.error("Intha segment la users illa");
             return;
         }
-        const confirmed = window.confirm(`Send this notification to ${targetIds.length} user(s)?`);
+        const confirmed = await confirmDialog({ title: "Send notification?", message: `This notification will be sent to ${targetIds.length} user(s).`, type: "warning", confirmText: "Send" });
         if (!confirmed) return;
 
         setSending(true);
@@ -173,9 +174,17 @@ export default function PushNotifications() {
                 minAgeHours,
                 force,
             });
-            toast.success(
-                `${result.queued} queued · ${result.skippedNoToken} no push token · ${result.skippedCooldown} recently notified`
-            );
+            const summary = `${result.queued} queued · ${result.skippedNoToken} no push token · ${result.skippedCooldown} recently notified`;
+            if (result.queued > 0) {
+                toast.success(summary);
+            } else {
+                toast.warning(
+                    `Nothing was sent. ${summary}. ` +
+                    (result.skippedCooldown > 0
+                        ? "Tick \"Ignore 24h cooldown\" to send again to users notified recently."
+                        : "These users haven't turned on notifications in the app.")
+                );
+            }
             await Promise.all([loadAudience(), loadHistory()]);
         } catch (error) {
             console.error(error);

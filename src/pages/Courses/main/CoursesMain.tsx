@@ -40,6 +40,7 @@ import {
 } from "../../../service/courseApi";
 import { useAuth } from "../../../context/AuthContext";
 import CourseReorderBoard from "../../../component/dranAndDropBorad/CourseReorderBoard";
+import { confirmDialog } from "../../../component/Popup/confirmDialog";
 
 export default function CoursesMain() {
     const navigate = useNavigate();
@@ -410,7 +411,7 @@ export default function CoursesMain() {
 
     const handleRestore = useCallback(
         async (row: CourseRow) => {
-            if (!confirm(`Restore "${row.courseName}" back to live courses?`)) return;
+            if (!(await confirmDialog({ title: "Restore?", message: `Restore "${row.courseName}" back to live courses?`, type: "info", confirmText: "Restore" }))) return;
             await restoreCourse(row.id);
             await loadCourses("archived");
         },

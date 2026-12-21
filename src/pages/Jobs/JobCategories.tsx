@@ -17,6 +17,7 @@ import {
 import { getErrorMessage } from "../../utils/examApi";
 import { hasPermission } from "../../utils/permissions";
 import { DEFAULT_JOB_CATEGORY_ICON, JOB_CATEGORY_ICONS } from "./jobCategoryIcons";
+import { confirmDialog } from "../../component/Popup/confirmDialog";
 
 const INPUT_CLASS =
     "w-full rounded-lg border border-gray-300 px-3 py-2 text-sm dark:border-gray-700 dark:bg-gray-800 dark:text-white";
@@ -99,7 +100,7 @@ export default function JobCategories() {
     };
 
     const handleDelete = async (cat: JobCategory) => {
-        if (!confirm(`Delete category "${cat.name}"?`)) return;
+        if (!(await confirmDialog({ title: "Delete?", message: `Delete category "${cat.name}"?`, type: "danger", confirmText: "Delete" }))) return;
         try {
             await deleteJobCategory(cat.id);
             toast.success("Category deleted");

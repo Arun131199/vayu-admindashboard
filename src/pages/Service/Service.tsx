@@ -23,6 +23,7 @@ import {
 } from "../../service/serviceApi";
 import { useAuth } from "../../context/AuthContext";
 import ServicePackagesModal from "../../component/modals/ServicePackagesModal";
+import { confirmDialog } from "../../component/Popup/confirmDialog";
 
 type TableProps<T> = {
     mode?: "client" | "server";
@@ -251,13 +252,13 @@ export default function Service() {
     }, [navigate]);
 
     const handleRestore = useCallback(async (row: ServiceRow) => {
-        if (!confirm(`Restore "${row.serviceName}" back to live services?`)) return;
+        if (!(await confirmDialog({ title: "Restore?", message: `Restore "${row.serviceName}" back to live services?`, type: "info", confirmText: "Restore" }))) return;
         await restoreService(row.id);
         await loadRows("archived");
     }, [loadRows]);
 
     const handlePermanentDelete = useCallback(async (row: ServiceRow) => {
-        if (!confirm(`Permanently delete "${row.serviceName}"? This cannot be undone.`)) return;
+        if (!(await confirmDialog({ title: "Delete permanently?", message: `Permanently delete "${row.serviceName}"? This cannot be undone.`, type: "danger", confirmText: "Delete" }))) return;
         try {
             await permanentlyDeleteService(row.id);
             await loadRows("archived");

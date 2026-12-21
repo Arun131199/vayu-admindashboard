@@ -14,6 +14,7 @@ import {
 import AttemptReviewModal from "./AttemptReviewModal";
 import { archiveRecords, getArchivedIds, restoreRecord } from "../../../../service/archiveApi";
 import { defaultTableActionFeatures } from "../../../../utils/tableDataProps";
+import { confirmDialog } from "../../../../component/Popup/confirmDialog";
 
 export type Users = Participant;
 
@@ -225,7 +226,7 @@ export default function Users() {
     };
 
     const handleRestore = async (row: Users) => {
-        if (!confirm(`Restore "${row.userName}" back to the participants list?`)) return;
+        if (!(await confirmDialog({ title: "Restore?", message: `Restore "${row.userName}" back to the participants list?`, type: "info", confirmText: "Restore" }))) return;
         try {
             await restoreRecord("TEST_PARTICIPANT", row.id);
             toast.success("Participant restored");

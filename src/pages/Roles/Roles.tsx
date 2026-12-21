@@ -18,6 +18,7 @@ import {
 import { toast } from "sonner";
 import { useAuth } from "../../context/AuthContext";
 import { hasPermission } from "../../utils/permissions";
+import { confirmDialog } from "../../component/Popup/confirmDialog";
 
 export default function Roles() {
     const { permissions } = useAuth();
@@ -122,7 +123,7 @@ export default function Roles() {
     ], []);
 
     const handleDelete = async (id: number) => {
-        if (!confirm("Delete this role? This cannot be undone.")) return;
+        if (!(await confirmDialog({ title: "Delete?", message: "Delete this role? This cannot be undone.", type: "danger", confirmText: "Delete" }))) return;
         try {
             const res = await deleteRole(id);
             if (res?.success) {
@@ -145,7 +146,7 @@ export default function Roles() {
     };
 
     const handleRestore = async (row: RoleRow) => {
-        if (!confirm(`Restore "${row.name}" back to active roles?`)) return;
+        if (!(await confirmDialog({ title: "Restore?", message: `Restore "${row.name}" back to active roles?`, type: "info", confirmText: "Restore" }))) return;
         try {
             const res = await restoreRole(row.id);
             if (res?.success) {
