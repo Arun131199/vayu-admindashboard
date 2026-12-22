@@ -97,7 +97,7 @@ function assignedToColumn<T extends { id: number }>(assignments: Record<number, 
 
 export default function BookingMain() {
     const navigate = useNavigate();
-    const { isAdmin: canViewAllLeads } = useAuth();
+    const { canViewAllLeads } = useAuth();
     const [searchParams, setSearchParams] = useSearchParams();
     const [appointments, setAppointments] = useState<AppointmentRow[]>([]);
     const tabFromUrl = (searchParams.get("view") as TabKey) ?? "products";
@@ -208,7 +208,8 @@ export default function BookingMain() {
         setError(null);
         try {
             const data = canViewAllLeads ? await getAllRpcEnquiries() : await getMyAssignedLeads();
-            setRpcEnquiries(data);
+            // newest first, so a new enquiry (the one the bell shows) is on the first page
+            setRpcEnquiries([...data].sort((a, b) => Number(b.id) - Number(a.id)));
         } catch (err) {
             console.error(err);
             setError(errorText(err, "Failed to load RPC enquiries"));
@@ -268,7 +269,8 @@ export default function BookingMain() {
         else if (activeTab === "courses") loadCourseEnrollments();
         else if (activeTab === "appointments") loadAppointments();
         else if (activeTab === "replacements") loadReplacements();
-        else loadRpcEnquiries();
+        else if (activeTab === "rpc") loadRpcEnquiries();
+        // Repair and Business tabs load their own data
 
         loadAssignments(activeTab);
         loadArchivedIds(activeTab);
@@ -280,12 +282,13 @@ export default function BookingMain() {
             else if (activeTab === "services") loadServiceEnrollments();
             else if (activeTab === "courses") loadCourseEnrollments();
             else if (activeTab === "appointments") loadAppointments();
-            else loadRpcEnquiries();
+            else if (activeTab === "replacements") loadReplacements();
+            else if (activeTab === "rpc") loadRpcEnquiries();
             loadAssignments(activeTab);
         };
         window.addEventListener("booking-updated", handleBookingUpdated);
         return () => window.removeEventListener("booking-updated", handleBookingUpdated);
-    }, [activeTab, loadOrders, loadServiceEnrollments, loadCourseEnrollments, loadAppointments, loadRpcEnquiries, loadAssignments]);
+    }, [activeTab, loadOrders, loadServiceEnrollments, loadCourseEnrollments, loadAppointments, loadReplacements, loadRpcEnquiries, loadAssignments]);
 
 
     const statusData = useMemo(() => {
@@ -877,6 +880,7 @@ export default function BookingMain() {
                 return replace;
             case "rpc":
                 const rpc = await loadRpcEnquiries();
+                loadAssignments(activeTab);
                 return rpc;
         }
     }

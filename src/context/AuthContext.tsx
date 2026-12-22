@@ -12,6 +12,8 @@ interface AuthContextType {
   role: string | null;
   employeeId: number | null;
   isAdmin: boolean;
+  /** Admins, or anyone given the "All Leads" permission: sees every enquiry, not only assigned ones */
+  canViewAllLeads: boolean;
   login: (email: string, password: string) => Promise<{ username?: string; email: string; requiresOtp?: boolean } | null>;
   verifyLoginOtp: (email: string, otp: string) => Promise<{ username: string; email: string } | null>;
   completeLogin: (userData: { username: string; email: string }) => void;
@@ -159,9 +161,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   // Role names are typed by hand ("Super Admin"), so compare them the same way the backend does
   const isAdmin = ["ADMIN", "SUPER_ADMIN"].includes((role ?? "").trim().toUpperCase().replace(/ /g, "_"));
+  const canViewAllLeads = isAdmin || (permissions ?? []).includes("LEADS_VIEW");
 
   return (
-    <AuthContext.Provider value={{ isAuthenticated, user, permissions, role, employeeId, isAdmin, login, verifyLoginOtp, completeLogin, logout }}>
+    <AuthContext.Provider value={{ isAuthenticated, user, permissions, role, employeeId, isAdmin, canViewAllLeads, login, verifyLoginOtp, completeLogin, logout }}>
       {children}
     </AuthContext.Provider>
   );

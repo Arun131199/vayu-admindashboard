@@ -11,6 +11,8 @@ export const moduleConfig: { key: string; label: string; actions: ModuleAction[]
     { key: "PROJECT", label: "Projects", actions: ["READ", "WRITE", "UPDATE", "DELETE", "IMPORT", "EXPORT"] },
     { key: "USER", label: "Mobile Users", actions: ["READ", "WRITE", "UPDATE", "DELETE"] },
     { key: "COUPONS", label: "Coupons", actions: ["READ", "WRITE", "UPDATE", "DELETE"] },
+    // See every enquiry/booking, not only the ones assigned to you (admins always can)
+    { key: "LEADS", label: "All Leads (see everyone's)", actions: ["VIEW"] },
     { key: "COMPANY_USER", label: "Company Users", actions: ["READ", "WRITE", "UPDATE", "DELETE"] },
     { key: "ROLE", label: "Roles", actions: ["READ", "WRITE", "UPDATE", "DELETE"] },
     { key: "STUDENT", label: "Students", actions: ["READ", "WRITE", "UPDATE", "DELETE"] },
@@ -54,6 +56,7 @@ export const roleModuleConfig = moduleConfig
             "TASK",
             "ASSIGNED_TASK",
             "COUPONS",
+            "LEADS",
             "WEB_SETTINGS"
         ].includes(key)
     )
@@ -109,6 +112,7 @@ export const companyUserModuleConfig = moduleConfig.filter(({ key }) =>
         "NOTIFICATION",
         "TASK",
         "COUPONS",
+        "LEADS",
         "WEB_SETTINGS"
     ].includes(key)
 );
