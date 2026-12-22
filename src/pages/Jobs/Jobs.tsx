@@ -9,6 +9,7 @@ import Modal from "../../component/Table/Modal";
 import { hasPermission } from "../../utils/permissions";
 import { getJobCategories, type JobCategory } from "../../service/jobCategoryApi";
 import EditJobModal from "./EditJobModal";
+import HiringSteps, { type HiringStage } from "./HiringSteps";
 import { confirmDialog } from "../../component/Popup/confirmDialog";
 
 
@@ -16,6 +17,16 @@ export type EmploymentType = "FULL_TIME" | "PART_TIME" | "INTERNSHIP" | "CONTRAC
 export type JobStatus = "OPEN" | "CLOSED";
 export type ApplicationStatus = "APPLIED" | "SHORTLISTED" | "REJECTED" | "HIRED";
 export type Gender = "MALE" | "FEMALE" | "OTHER" | "PREFER_NOT_TO_SAY";
+export type StageResult = "PENDING" | "PASSED" | "FAILED";
+
+/** A test marked "Job test" in the Tests module, for step 2 of the hiring steps. */
+export type JobTestOption = {
+    id: number;
+    title: string;
+    questionCount: number;
+    uploadedQuestions: number;
+    durationMinutes: number;
+};
 
 export type JobPostingItem = {
     id: number;
@@ -35,6 +46,8 @@ export type JobPostingItem = {
     applicantCount: number;
     categoryId: number | null;
     categoryName: string | null;
+    jobTestId: number | null;
+    jobTestTitle: string | null;
 };
 
 export type JobApplicationItem = {
@@ -58,7 +71,16 @@ export type JobApplicationItem = {
     interviewMode: string | null;
     interviewDetails: string | null;
     interviewMailSentAt: string | null;
-
+    // hiring steps
+    onlineInterview: StageResult;
+    test: StageResult;
+    inPerson: StageResult;
+    currentStep: number;
+    testStatus: "NOT_STARTED" | "IN_PROGRESS" | "SUBMITTED";
+    testScore: number | null;
+    testTotal: number | null;
+    testPercentage: number | null;
+    selectionMailSentAt: string | null;
 };
 
 export default function Jobs() {
@@ -83,6 +105,10 @@ export default function Jobs() {
     const [requirements, setRequirements] = useState("");
     const [categories, setCategories] = useState<JobCategory[]>([]);
     const [categoryId, setCategoryId] = useState("");
+    // step 2 test for a new job, and the tests that can be picked
+    const [jobTestId, setJobTestId] = useState("");
+    const [jobTests, setJobTests] = useState<JobTestOption[]>([]);
+    const [stageBusyId, setStageBusyId] = useState<number | null>(null);
 
     // Job details modal state
     const [viewingJob, setViewingJob] = useState<JobPostingItem | null>(null);
@@ -95,7 +121,9 @@ export default function Jobs() {
     const [loadingApps, setLoadingApps] = useState(false);
 
     const [mailTargetApp, setMailTargetApp] = useState<JobApplicationItem | null>(null);
-    const [templateType, setTemplateType] = useState<"SHORTLIST_INTERVIEW" | "TECHNICAL_ROUND" | "HR_INTERVIEW">("SHORTLIST_INTERVIEW");
+    const [templateType, setTemplateType] = useState<"SHORTLIST_INTERVIEW" | "TECHNICAL_ROUND" | "HR_INTERVIEW" | "SELECTED">("SHORTLIST_INTERVIEW");
+    // the same mail modal sends the "you are selected" mail after all 3 steps
+    const isSelectionMail = templateType === "SELECTED";
     const [interviewDate, setInterviewDate] = useState("");
     const [interviewTime, setInterviewTime] = useState("10:30 AM");
     const [interviewMode, setInterviewMode] = useState("ONLINE");
@@ -148,6 +176,16 @@ export default function Jobs() {
         setExtraNotes("");
     };
 
+    const openSelectionMailModal = (app: JobApplicationItem) => {
+        setMailTargetApp(app);
+        setTemplateType("SELECTED");
+        setInterviewDate("");
+        setInterviewTime("10:00 AM");
+        setInterviewMode(""); // work location
+        setInterviewDetails(""); // joining details
+        setExtraNotes("");
+    };
+
     useEffect(() => {
         loadJobs();
     }, [loadJobs]);
@@ -156,6 +194,9 @@ export default function Jobs() {
         getJobCategories()
             .then((list) => setCategories(list ?? []))
             .catch((err) => toast.error(getErrorMessage(err)));
+        request<JobTestOption[]>("/admin/jobs/tests")
+            .then((list) => setJobTests(list ?? []))
+            .catch(() => setJobTests([]));
     }, []);
 
     const handleCategoryChange = async (job: JobPostingItem, nextCategoryId: string) => {
@@ -198,9 +239,11 @@ export default function Jobs() {
                     description: description.trim(),
                     requirements: requirements.trim() || null,
                     categoryId: categoryId ? Number(categoryId) : null,
+                    jobTestId: jobTestId ? Number(jobTestId) : null,
                 }),
             });
             setJobs((prev) => [created, ...prev]);
+            setJobTestId("");
             setTitle("");
             setDepartment("");
             setSalaryRange("");
@@ -241,7 +284,7 @@ export default function Jobs() {
         e.preventDefault();
         if (!mailTargetApp) return;
         if (!interviewDate || !interviewTime.trim()) {
-            toast.error("Please select interview date and time");
+            toast.error(isSelectionMail ? "Please select joining date and reporting time" : "Please select interview date and time");
             return;
         }
 
@@ -255,7 +298,7 @@ export default function Jobs() {
                         templateType,
                         interviewDate,
                         interviewTime: interviewTime.trim(),
-                        interviewMode,
+                        interviewMode: interviewMode.trim() || null,
                         interviewDetails: interviewDetails.trim() || null,
                         extraNotes: extraNotes.trim() || null,
                     }),
@@ -263,7 +306,7 @@ export default function Jobs() {
             );
             setApplications((prev) => prev.map((a) => (a.id === updated.id ? updated : a)));
             setMailTargetApp(null);
-            toast.success(`Interview mail sent to ${updated.applicantEmail}`);
+            toast.success(`${isSelectionMail ? "Selection" : "Interview"} mail sent to ${updated.applicantEmail}`);
         } catch (err) {
             toast.error(getErrorMessage(err));
         } finally {
@@ -304,6 +347,24 @@ export default function Jobs() {
             toast.success(`Applicant marked as ${status}`);
         } catch (err) {
             toast.error(getErrorMessage(err));
+        }
+    };
+
+    /** Pass, fail or undo one hiring step; the overall status follows on the server. */
+    const handleStage = async (app: JobApplicationItem, stage: HiringStage, result: StageResult) => {
+        setStageBusyId(app.id);
+        try {
+            const updated = await request<JobApplicationItem>(`/admin/jobs/applications/${app.id}/stage`, {
+                method: "PATCH",
+                body: JSON.stringify({ stage, result }),
+            });
+            setApplications((prev) => prev.map((a) => (a.id === app.id ? updated : a)));
+            const label = stage === "ONLINE_INTERVIEW" ? "Online interview" : stage === "TEST" ? "Test" : "In-person interview";
+            toast.success(result === "PENDING" ? `${label} reset` : `${label}: ${result === "PASSED" ? "passed" : "not selected"}`);
+        } catch (err) {
+            toast.error(getErrorMessage(err));
+        } finally {
+            setStageBusyId(null);
         }
     };
 
@@ -457,6 +518,22 @@ export default function Jobs() {
                         {categories.map((cat) => (
                             <option key={cat.id} value={cat.id}>
                                 {cat.name}{cat.active ? "" : " (hidden in app)"}
+                            </option>
+                        ))}
+                    </select>
+                    <select
+                        value={jobTestId}
+                        onChange={(e) => setJobTestId(e.target.value)}
+                        aria-label="Step 2 test"
+                        className="rounded-xl border border-gray-200 px-3 py-3 text-sm"
+                    >
+                        <option value="">
+                            {jobTests.length === 0 ? "Step 2 test: none yet (make a Job test in Tests)" : "Step 2 test: choose later"}
+                        </option>
+                        {jobTests.map((t) => (
+                            <option key={t.id} value={t.id}>
+                                {t.title} — {t.questionCount} questions, {t.durationMinutes} min
+                                {t.uploadedQuestions < t.questionCount ? ` (only ${t.uploadedQuestions} uploaded)` : ""}
                             </option>
                         ))}
                     </select>
@@ -650,6 +727,7 @@ export default function Jobs() {
                     key={editingJob.id}
                     job={editingJob}
                     categories={categories}
+                    jobTests={jobTests}
                     onClose={() => setEditingJob(null)}
                     onSaved={(updated) => {
                         setJobs((prev) => prev.map((j) => (j.id === updated.id ? updated : j)));
@@ -760,6 +838,14 @@ export default function Jobs() {
                                     )}
                                 </div>
 
+                                <HiringSteps
+                                    app={app}
+                                    hasTest={Boolean(selectedJobForApps?.jobTestId)}
+                                    canUpdate={canUpdate}
+                                    busy={stageBusyId === app.id}
+                                    onDecide={(stage, result) => handleStage(app, stage, result)}
+                                />
+
                                 <div className="flex flex-wrap items-center gap-2">
                                     <button
                                         type="button"
@@ -800,6 +886,16 @@ export default function Jobs() {
                                             {app.interviewMailSentAt ? "Resend Interview Mail" : "Schedule & Send Mail"}
                                         </button>
                                     )}
+
+                                    {canUpdate && app.status === "HIRED" && app.inPerson === "PASSED" && (
+                                        <button
+                                            type="button"
+                                            onClick={() => openSelectionMailModal(app)}
+                                            className="rounded-xl bg-green-600 px-3 py-2 text-xs font-semibold text-white hover:bg-green-700"
+                                        >
+                                            {app.selectionMailSentAt ? "Resend Selection Mail" : "Send Selection Mail 🎉"}
+                                        </button>
+                                    )}
                                 </div>
                             </div>
                         ))}
@@ -810,7 +906,7 @@ export default function Jobs() {
             {/* Schedule Interview & Send Mail Modal */}
             <Modal
                 open={canUpdate && Boolean(mailTargetApp)}
-                title={`Schedule Interview & Send Mail — ${mailTargetApp?.applicantName || ""}`}
+                title={`${isSelectionMail ? "Send Selection Mail" : "Schedule Interview & Send Mail"} — ${mailTargetApp?.applicantName || ""}`}
                 onClose={() => setMailTargetApp(null)}
                 size="md"
             >
@@ -820,6 +916,11 @@ export default function Jobs() {
                             Recipient: <span className="font-semibold text-gray-800">{mailTargetApp.applicantEmail}</span>
                         </p>
 
+                        {isSelectionMail ? (
+                            <p className="rounded-xl bg-green-50 px-3 py-2 text-xs text-green-800">
+                                All 3 steps cleared. This mail tells the candidate they are selected and when and where to join.
+                            </p>
+                        ) : (
                         <div>
                             <label className="block text-xs font-semibold text-gray-700 mb-1">Email Template</label>
                             <select
@@ -832,10 +933,11 @@ export default function Jobs() {
                                 <option value="HR_INTERVIEW">HR & Culture Round</option>
                             </select>
                         </div>
+                        )}
 
                         <div className="grid grid-cols-2 gap-3">
                             <div>
-                                <label className="block text-xs font-semibold text-gray-700 mb-1">Interview Date *</label>
+                                <label className="block text-xs font-semibold text-gray-700 mb-1">{isSelectionMail ? "Joining Date *" : "Interview Date *"}</label>
                                 <input
                                     type="date"
                                     value={interviewDate}
@@ -844,7 +946,7 @@ export default function Jobs() {
                                 />
                             </div>
                             <div>
-                                <label className="block text-xs font-semibold text-gray-700 mb-1">Interview Time *</label>
+                                <label className="block text-xs font-semibold text-gray-700 mb-1">{isSelectionMail ? "Reporting Time *" : "Interview Time *"}</label>
                                 <input
                                     value={interviewTime}
                                     onChange={(e) => setInterviewTime(e.target.value)}
@@ -854,6 +956,29 @@ export default function Jobs() {
                             </div>
                         </div>
 
+                        {isSelectionMail ? (
+                            <>
+                                <div>
+                                    <label className="block text-xs font-semibold text-gray-700 mb-1">Work Location</label>
+                                    <input
+                                        value={interviewMode}
+                                        onChange={(e) => setInterviewMode(e.target.value)}
+                                        placeholder="e.g., Vayuratha office, Salem"
+                                        className="w-full rounded-xl border border-gray-200 px-3 py-2.5 text-sm"
+                                    />
+                                </div>
+                                <div>
+                                    <label className="block text-xs font-semibold text-gray-700 mb-1">Joining Details (optional)</label>
+                                    <textarea
+                                        value={interviewDetails}
+                                        onChange={(e) => setInterviewDetails(e.target.value)}
+                                        rows={3}
+                                        placeholder="Salary, reporting manager, documents to bring..."
+                                        className="w-full rounded-xl border border-gray-200 px-3 py-2.5 text-sm"
+                                    />
+                                </div>
+                            </>
+                        ) : (
                         <div className="grid grid-cols-2 gap-3">
                             <div>
                                 <label className="block text-xs font-semibold text-gray-700 mb-1">Mode</label>
@@ -877,6 +1002,7 @@ export default function Jobs() {
                                 />
                             </div>
                         </div>
+                        )}
 
                         <div>
                             <label className="block text-xs font-semibold text-gray-700 mb-1">Additional Notes (optional)</label>
@@ -902,7 +1028,7 @@ export default function Jobs() {
                                 disabled={sendingMail}
                                 className="rounded-xl bg-blue-600 px-4 py-2 text-xs font-bold text-white hover:bg-blue-700 disabled:opacity-50"
                             >
-                                {sendingMail ? "Sending..." : "Send Interview Mail"}
+                                {sendingMail ? "Sending..." : isSelectionMail ? "Send Selection Mail" : "Send Interview Mail"}
                             </button>
                         </div>
                     </form>

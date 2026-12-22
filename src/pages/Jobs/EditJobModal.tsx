@@ -4,7 +4,7 @@ import Modal from "../../component/Table/Modal";
 import Button from "../../component/Buttons/Button";
 import type { JobCategory } from "../../service/jobCategoryApi";
 import { getErrorMessage, request } from "../../utils/examApi";
-import type { EmploymentType, JobPostingItem } from "./Jobs";
+import type { EmploymentType, JobPostingItem, JobTestOption } from "./Jobs";
 
 const INPUT_CLASS =
     "mt-1 w-full rounded-xl border border-gray-200 px-3 py-2.5 text-sm outline-none focus:border-blue-500 dark:border-gray-700 dark:bg-gray-800 dark:text-white";
@@ -15,12 +15,13 @@ const WORK_MODES = ["On-site", "Hybrid", "Remote"];
 type Props = {
     job: JobPostingItem;
     categories: JobCategory[];
+    jobTests: JobTestOption[];
     onClose: () => void;
     onSaved: (job: JobPostingItem) => void;
 };
 
 /** Mount with key={job.id} so the form always starts from the chosen job. */
-export default function EditJobModal({ job, categories, onClose, onSaved }: Props) {
+export default function EditJobModal({ job, categories, jobTests, onClose, onSaved }: Props) {
     const [form, setForm] = useState({
         title: job.title,
         department: job.department ?? "",
@@ -33,6 +34,7 @@ export default function EditJobModal({ job, categories, onClose, onSaved }: Prop
         description: job.description,
         requirements: job.requirements ?? "",
         categoryId: job.categoryId != null ? String(job.categoryId) : "",
+        jobTestId: job.jobTestId != null ? String(job.jobTestId) : "",
     });
     const [saving, setSaving] = useState(false);
 
@@ -62,6 +64,7 @@ export default function EditJobModal({ job, categories, onClose, onSaved }: Prop
                     description: form.description.trim(),
                     requirements: form.requirements.trim() || null,
                     categoryId: form.categoryId ? Number(form.categoryId) : null,
+                    jobTestId: form.jobTestId ? Number(form.jobTestId) : null,
                 }),
             });
             onSaved(updated);
@@ -101,6 +104,20 @@ export default function EditJobModal({ job, categories, onClose, onSaved }: Prop
                             {categories.map((cat) => (
                                 <option key={cat.id} value={cat.id}>
                                     {cat.name}{cat.active ? "" : " (hidden in app)"}
+                                </option>
+                            ))}
+                        </select>
+                    </label>
+                    <label className={LABEL_CLASS}>
+                        Step 2 Test (in app)
+                        <select value={form.jobTestId} onChange={set("jobTestId")} className={INPUT_CLASS}>
+                            <option value="">No test</option>
+                            {job.jobTestId != null && !jobTests.some((t) => t.id === job.jobTestId) && (
+                                <option value={String(job.jobTestId)}>{job.jobTestTitle ?? "Current test"}</option>
+                            )}
+                            {jobTests.map((t) => (
+                                <option key={t.id} value={t.id}>
+                                    {t.title} — {t.questionCount} questions, {t.durationMinutes} min
                                 </option>
                             ))}
                         </select>

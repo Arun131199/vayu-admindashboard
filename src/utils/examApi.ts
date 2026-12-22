@@ -18,6 +18,8 @@ export interface ExamResponse {
     status: ExamStatus;
     isDefaultForNewUsers: boolean;
     createdAt: string;
+    /** Step 2 of job applications: free, never shown as the paid app test */
+    jobTest?: boolean;
 }
 
 export interface ExamPayload {
@@ -27,6 +29,7 @@ export interface ExamPayload {
     durationMinutes: number;
     price: number;
     isDefaultForNewUsers: boolean;
+    jobTest?: boolean;
 }
 
 export interface QuestionRow {

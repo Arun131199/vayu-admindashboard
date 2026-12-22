@@ -36,6 +36,8 @@ export default function Exams() {
     const canUpdate = hasPermission(permissions, "MOBILE_TEST", "UPDATE");
     const [exams, setExams] = useState<ExamInterface>(emptyExam);
     const [price, setPrice] = useState<number>(DEFAULT_PRICE);
+    // a job test is taken by job applicants as step 2: free and not offered as the paid test
+    const [jobTest, setJobTest] = useState<boolean>(false);
     const [examList, setExamList] = useState<ExamResponse[]>([]);
     const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
 
@@ -96,12 +98,14 @@ export default function Exams() {
                 category: exams.category,
                 questionCount: exams.question_count,
                 durationMinutes: exams.duration,
-                price,
-                isDefaultForNewUsers: true,
+                price: jobTest ? 0 : price,
+                isDefaultForNewUsers: !jobTest,
+                jobTest,
             });
-            toast.success("Exam Created Successfully");
+            toast.success(jobTest ? "Job test created. Add its questions, then link it to a job" : "Exam Created Successfully");
             setExams(emptyExam);
             setPrice(DEFAULT_PRICE);
+            setJobTest(false);
             await loadExams();
         } catch (error) {
             console.error(error);
@@ -113,7 +117,20 @@ export default function Exams() {
 
     const columns = useMemo<ColumnDef<ExamResponse>[]>(
         () => [
-            { key: "title", header: "Title", accessor: "title", sortable: true },
+            {
+                key: "title",
+                header: "Title",
+                accessor: "title",
+                sortable: true,
+                cell: (row) => (
+                    <span className="inline-flex items-center gap-2">
+                        {row.title}
+                        {row.jobTest && (
+                            <span className="rounded-full bg-indigo-100 px-2 py-0.5 text-[11px] font-semibold text-indigo-700">Job test</span>
+                        )}
+                    </span>
+                ),
+            },
             { key: "category", header: "Category", accessor: "category", sortable: true },
             {
                 key: "questions",
@@ -227,15 +244,31 @@ export default function Exams() {
                         required
                         value={exams.duration}
                     />
-                    <AllInputFields
-                        label="Price (₹)"
-                        name="price"
-                        onChange={(e) => setPrice(Number(e.target.value))}
-                        placeholder="Enter the exam fee"
-                        type="number"
-                        required
-                        value={price}
-                    />
+                    <label className="flex cursor-pointer items-start gap-3 rounded-md border border-gray-300 bg-white px-3 py-2">
+                        <input
+                            type="checkbox"
+                            className="mt-1 h-4 w-4 accent-yellow-500"
+                            checked={jobTest}
+                            onChange={(e) => setJobTest(e.target.checked)}
+                        />
+                        <span>
+                            <span className="block text-sm font-semibold">Job test</span>
+                            <span className="block text-xs text-gray-500">
+                                For job applicants (step 2, after the online interview). Free, and not shown as the paid app test.
+                            </span>
+                        </span>
+                    </label>
+                    {!jobTest && (
+                        <AllInputFields
+                            label="Price (₹)"
+                            name="price"
+                            onChange={(e) => setPrice(Number(e.target.value))}
+                            placeholder="Enter the exam fee"
+                            type="number"
+                            required
+                            value={price}
+                        />
+                    )}
                     <Button buttonText={isSubmitting ? "Saving..." : "Submit"} type="submit" />
                 </form>
             </section>}

@@ -42,7 +42,8 @@ const templateHeaders = [
 
 export default function Questions() {
     const { permissions } = useAuth();
-    const canImport = hasPermission(permissions, "MOBILE_TEST", "IMPORT");
+    // the server lets MOBILE_TEST_WRITE upload questions; there is no separate import permission for tests
+    const canImport = hasPermission(permissions, "MOBILE_TEST", "WRITE");
     const [exams, setExams] = useState<ExamResponse[]>([]);
     const [isImporting, setIsImporting] = useState<boolean>(false);
     const [selectedExamId, setSelectedExamId] = useState<number | null>(null);
