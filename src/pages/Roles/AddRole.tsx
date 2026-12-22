@@ -7,6 +7,7 @@ import BreadCrump from "../../component/BreadCrump/BreadCrump";
 import AllInputFields from "../../component/AllInputFields/AllInputFields";
 import { createRole, updateRole, type RoleRow } from "../../service/roleApi";
 import {
+    roleModuleConfig,
     moduleConfig,
     allActionLabels,
     buildPermissionsFromFlat,
@@ -15,30 +16,8 @@ import {
     type ModuleAction,
 } from "../../utils/moduleConfig";
 
-const VALID_ROLE_MODULES = new Set([
-    "PRODUCT",
-    "ORDER",
-    "SERVICE",
-    "SERVICE_ENROLLMENT",
-    "COURSE",
-    "COURSE_ENROLLMENT",
-    "RPC",
-    "PROJECT",
-    "USER",
-    "COMPANY_USER",
-    "ROLE",
-    "STUDENT",
-    "DASHBOARD",
-    "JOB",
-    "EVENT",
-    "REPAIR",
-    "BUSINESS_ENQUIRY",
-    "NOTIFICATION",
-    "MOBILE_TEST",
-    "TASK",
-    "ASSIGNED_TASK",
-    "COUPONS",
-]);
+// Same modules the form shows, so a ticked permission is never dropped on save
+const VALID_ROLE_MODULES = new Set(roleModuleConfig.map((m) => m.key));
 
 const sanitizeRolePermissions = (permissions: UserPermission[]): string[] =>
     permissionsToFlat(permissions).filter((perm) => {

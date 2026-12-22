@@ -42,29 +42,8 @@ type AddUserFormData = {
     permissions: UserPermission[];
 };
 
-const VALID_USER_MODULES = new Set([
-    "PRODUCT",
-    "ORDER",
-    "SERVICE",
-    "SERVICE_ENROLLMENT",
-    "COURSE",
-    "COURSE_ENROLLMENT",
-    "RPC",
-    "PROJECT",
-    "USER",
-    "COMPANY_USER",
-    "ROLE",
-    "STUDENT",
-    "DASHBOARD",
-    "JOB",
-    "EVENT",
-    "REPAIR",
-    "BUSINESS_ENQUIRY",
-    "NOTIFICATION",
-    "MOBILE_TEST",
-    "TASK",
-    "ASSIGNED_TASK",
-]);
+// Same modules the form shows, so a ticked permission is never dropped on save
+const VALID_USER_MODULES = new Set(companyUserModuleConfig.map((m) => m.key));
 
 const buildPermissions = (
     existingPermissions: (ExistingModulePermission | string)[] = []
