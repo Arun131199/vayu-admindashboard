@@ -145,7 +145,7 @@ export interface BroadcastPayload {
     title: string;
     body: string;
     imageUrl?: string | null;
-    targetScreen?: string; // "MainTabs" | "Courses" | "Cart" | "MyWishList"
+    targetScreen?: string; // see TARGET_SCREENS in Notifications.tsx
 }
 
 export interface BroadcastResult {

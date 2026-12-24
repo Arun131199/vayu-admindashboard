@@ -15,6 +15,7 @@ import { getAppointmentById, type AppointmentRow } from "../../service/appointme
 import { type LeadType } from "../../service/leadApi";
 import OrderRefundPanel from "../../component/Booking/OrderRefundPanel";
 import ServiceReschedulePanel from "../../component/Booking/ServiceReschedulePanel";
+import PilotWorkPanel from "../../component/Booking/PilotWorkPanel";
 import ServiceCancelPanel from "../../component/Booking/ServiceCancelPanel";
 import RpcAssignLeadModal from "../../component/RpcLead/AssignLeadModal";
 import RpcRemarksPanel from "../../component/RpcLead/RemarksPanel";
@@ -214,6 +215,7 @@ export default function ViewBookingEnquiry() {
                     <Field icon={CreditCard} label="Payment Status" value={s.paymentStatus || "N/A"} />
                     <Field icon={CreditCard} label="Payment Reference" value={s.paymentReference || "N/A"} />
                     <CouponUsedPanel reference={s.serviceEnrollmentId} payment={s.paymentReference} />
+                    {s.assignedPilotId != null && <PilotWorkPanel key={`${s.id}-${s.assignedPilotId}`} bookingId={s.id} />}
                     <ServiceCancelPanel booking={s} />
                     <ServiceReschedulePanel booking={s} onChanged={fetchLatest} />
                     {s.additionalNotes && (

@@ -2,10 +2,12 @@ import { errorText } from "../../utils/friendlyError";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import {
+    Bug,
     CalendarPlus,
     CheckCircle2,
     ExternalLink,
     FileText,
+    Gift,
     GraduationCap,
     MapPin,
     RefreshCw,
@@ -38,6 +40,8 @@ import PilotOverviewPanel from "./PilotOverviewPanel";
 
 import PilotPayoutAccountCard from "./PilotPayoutAccountCard";
 import PilotPayoutsModal from "./PilotPayoutsModal";
+import PilotBonusModal from "./PilotBonusModal";
+import PilotAppErrorsModal from "./PilotAppErrorsModal";
 import { promptDialog } from "../../component/Popup/confirmDialog";
 
 const STATUS_TABS: Array<{ key: PilotStatus | "ALL"; label: string }> = [
@@ -107,6 +111,8 @@ export default function Pilots() {
     const [busyId, setBusyId] = useState<number | null>(null);
     const [showSessions, setShowSessions] = useState(false);
     const [showPayouts, setShowPayouts] = useState(false);
+    const [showBonus, setShowBonus] = useState(false);
+    const [showErrors, setShowErrors] = useState(false);
 
     const load = useCallback(async () => {
         try {
@@ -171,22 +177,34 @@ export default function Pilots() {
                         appear in the customer app's Discover.
                     </p>
                 </div>
-                <div className="flex gap-2">
+                <div className="flex flex-wrap gap-2">
                     <button
                         onClick={() => setShowSessions(true)}
-                        className="flex items-center gap-2 rounded-lg border border-gray-300 px-3 py-2 text-sm hover:bg-gray-50"
+                        className="flex items-center gap-2 rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-800 hover:bg-gray-50"
                     >
                         <GraduationCap size={16} /> Training sessions
                     </button>
                     <button
                         onClick={() => setShowPayouts(true)}
-                        className="flex items-center gap-2 rounded-lg border border-gray-300 px-3 py-2 text-sm hover:bg-gray-50"
+                        className="flex items-center gap-2 rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-800 hover:bg-gray-50"
                     >
                         <Wallet size={16} /> Payouts
                     </button>
                     <button
+                        onClick={() => setShowBonus(true)}
+                        className="flex items-center gap-2 rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-800 hover:bg-gray-50"
+                    >
+                        <Gift size={16} /> Bonus
+                    </button>
+                    <button
+                        onClick={() => setShowErrors(true)}
+                        className="flex items-center gap-2 rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-800 hover:bg-gray-50"
+                    >
+                        <Bug size={16} /> App errors
+                    </button>
+                    <button
                         onClick={load}
-                        className="flex items-center gap-2 rounded-lg border border-gray-300 px-3 py-2 text-sm hover:bg-gray-50"
+                        className="flex items-center gap-2 rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-800 hover:bg-gray-50"
                     >
                         <RefreshCw size={16} className={loading ? "animate-spin" : ""} /> Refresh
                     </button>
@@ -335,6 +353,9 @@ export default function Pilots() {
             )}
 
             {showSessions && <TrainingSessionsModal onClose={() => setShowSessions(false)} />}
+
+            {showBonus && <PilotBonusModal onClose={() => setShowBonus(false)} />}
+            {showErrors && <PilotAppErrorsModal onClose={() => setShowErrors(false)} />}
 
             {showPayouts && (
                 <PilotPayoutsModal

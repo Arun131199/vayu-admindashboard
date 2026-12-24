@@ -603,6 +603,9 @@ export default function Jobs() {
                 >
                     {posting ? "Publishing..." : "Publish Job Post"}
                 </button>
+                <p className="text-xs text-gray-500">
+                    All app users with notifications on get a push about this job as soon as you publish it.
+                </p>
             </form>}
 
             {/* Published Jobs Reusable Table */}

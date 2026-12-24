@@ -11,6 +11,7 @@ import {
     type PilotJobStatus,
     type PilotOverview,
 } from "../../service/pilotApi";
+import PilotWorkPanel from "../../component/Booking/PilotWorkPanel";
 import { promptDialog } from "../../component/Popup/confirmDialog";
 
 const UIN_LABEL: Record<DroneUinStatus, [string, string]> = {
@@ -211,6 +212,26 @@ export default function PilotOverviewPanel({ pilotId }: { pilotId: number }) {
                         ))}
                     </ul>
                 )}
+
+                {data.pilotCancelled && data.pilotCancelled.length > 0 && (
+                    <>
+                        <h4 className="mt-4 flex items-center gap-1 text-xs font-semibold uppercase tracking-wide text-gray-500">
+                            <XCircle size={13} /> Cancelled by the pilot ({data.pilotCancelled.length})
+                        </h4>
+                        <ul className="mt-1 space-y-2">
+                            {data.pilotCancelled.map((c) => (
+                                <li key={c.id} className="rounded-lg border border-gray-200 p-3 text-sm">
+                                    <div className="font-medium">{c.serviceName}</div>
+                                    <div className="text-xs text-gray-500">
+                                        #{c.bookingCode} · {c.bookingDate || "—"} {c.slotTime || ""}
+                                    </div>
+                                    <div className="mt-1 text-xs text-red-700">{c.reason}</div>
+                                    <div className="mt-1 text-xs text-gray-500">Cancelled {dt(c.cancelledAt)}</div>
+                                </li>
+                            ))}
+                        </ul>
+                    </>
+                )}
             </section>
 
             {/* Reviews */}
@@ -262,6 +283,7 @@ function Stat({ label, value }: { label: string; value: string }) {
 }
 
 function JobRow({ job, highlight }: { job: AdminJobItem; highlight?: boolean }) {
+    const [open, setOpen] = useState(false);
     return (
         <div className={`mt-1 rounded-lg border p-3 text-sm ${highlight ? "border-amber-300 bg-amber-50" : "border-gray-200"}`}>
             <div className="flex items-start justify-between gap-2">
@@ -286,6 +308,13 @@ function JobRow({ job, highlight }: { job: AdminJobItem; highlight?: boolean }) 
                 </span>
                 {job.payout != null && <span className="font-medium text-gray-700">Payout {inr(job.payout)}</span>}
             </div>
+            {job.jobStatus !== "ASSIGNED" && (
+                <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open}
+                    className="mt-2 rounded-md border border-gray-300 px-3 py-1.5 text-xs font-medium text-gray-700 hover:bg-gray-50">
+                    {open ? "Hide work photos" : "Work photos"}
+                </button>
+            )}
+            {open && <div className="mt-2"><PilotWorkPanel bookingId={job.id} showPilot={false} /></div>}
         </div>
     );
 }

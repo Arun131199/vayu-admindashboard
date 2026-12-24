@@ -30,11 +30,49 @@ const AGE_OPTIONS = [
     { value: 48, label: "More than 48 hours ago" },
 ];
 
+/** Same names as utils/pushTargets.js in the customer app. */
 const TARGET_SCREENS = [
-    { value: "MainTabs", label: "Home Screen" },
-    { value: "Courses", label: "Courses" },
-    { value: "Cart", label: "Cart" },
-    { value: "MyWishList", label: "Wishlist" },
+    {
+        group: "Main screens",
+        screens: [
+            { value: "MainTabs", label: "Home" },
+            { value: "Store", label: "Store (products)" },
+            { value: "Service", label: "Services" },
+            { value: "Courses", label: "Courses" },
+            { value: "Jobs", label: "Jobs" },
+            { value: "Events", label: "Events" },
+        ],
+    },
+    {
+        group: "Offers and booking",
+        screens: [
+            { value: "TestIntro", label: "Test (win a coupon)" },
+            { value: "MyCoupons", label: "My coupons" },
+            { value: "ReferFriend", label: "Refer a friend" },
+            { value: "BookAppointment", label: "Book appointment" },
+            { value: "Repair", label: "Drone repair" },
+            { value: "BusinessHub", label: "Business hub" },
+        ],
+    },
+    {
+        group: "Customer's own pages",
+        screens: [
+            { value: "Cart", label: "Cart" },
+            { value: "MyWishList", label: "Wishlist" },
+            { value: "TrackOrders", label: "My orders" },
+            { value: "MyBookings", label: "My service bookings" },
+            { value: "MyCourses", label: "My courses" },
+            { value: "MyJobApplications", label: "My job applications" },
+            { value: "Profile", label: "Profile" },
+        ],
+    },
+    {
+        group: "Help",
+        screens: [
+            { value: "Support", label: "Support" },
+            { value: "RateMyApp", label: "Rate the app" },
+        ],
+    },
 ];
 
 const GROUPS = ["Cart", "Wishlist", "Pending payment"];
@@ -473,10 +511,14 @@ export default function PushNotifications() {
                             onChange={(e) => setOfferTarget(e.target.value)}
                             className="rounded-md border border-gray-300 bg-white px-3 py-2"
                         >
-                            {TARGET_SCREENS.map((s) => (
-                                <option key={s.value} value={s.value}>
-                                    {s.label}
-                                </option>
+                            {TARGET_SCREENS.map((g) => (
+                                <optgroup key={g.group} label={g.group}>
+                                    {g.screens.map((s) => (
+                                        <option key={s.value} value={s.value}>
+                                            {s.label}
+                                        </option>
+                                    ))}
+                                </optgroup>
                             ))}
                         </select>
                     </div>

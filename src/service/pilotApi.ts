@@ -179,6 +179,56 @@ export interface AdminReviewItem {
   createdAt: string;
 }
 
+export interface JobPhoto {
+  id: number;
+  stage: "BEFORE" | "AFTER";
+  /** Works for 12 hours */
+  url: string | null;
+  takenAt: string;
+}
+
+export interface JobWork {
+  jobStatus: PilotJobStatus | null;
+  /** id is null when the pilot deleted the account */
+  pilot: {
+    id: number | null;
+    name: string | null;
+    mobile: string | null;
+    photo: string | null;
+    city: string | null;
+    experienceYears: number | null;
+    rating: number | null;
+    ratingCount: number | null;
+    completedJobs: number | null;
+    droneModel: string | null;
+    droneUin: string | null;
+    droneUinVerified: boolean;
+  } | null;
+  assignedAt: string | null;
+  arrivedAt: string | null;
+  arrivalDistanceM: number | null;
+  arrivalNote: string | null;
+  checklistAt: string | null;
+  startedAt: string | null;
+  completedAt: string | null;
+  photos: JobPhoto[];
+}
+
+export const getJobWork = async (bookingId: number): Promise<JobWork> => {
+  const res = await api.get(`/v1/admin/service-enrollments/${bookingId}/work`);
+  return res.data?.data;
+};
+
+export interface AdminCancelItem {
+  id: number;
+  bookingCode: string | null;
+  serviceName: string | null;
+  bookingDate: string | null;
+  slotTime: string | null;
+  reason: string;
+  cancelledAt: string;
+}
+
 export interface PilotOverview {
   drone: DroneInfo;
   currentJob: AdminJobItem | null;
@@ -194,6 +244,8 @@ export interface PilotOverview {
   reviewsReceived: AdminReviewItem[];
   /** Indha pilot, customers ku kudutha reviews */
   reviewsGiven: AdminReviewItem[];
+  /** Jobs this pilot accepted and then gave back. Missing on an older backend. */
+  pilotCancelled?: AdminCancelItem[];
 }
 
 export const getPilotOverview = async (id: number): Promise<PilotOverview> => {
@@ -297,4 +349,47 @@ export const runPilotPayouts = async (pilotId?: number): Promise<PayoutRunResult
 export const syncPilotPayout = async (payoutId: number): Promise<AdminPayoutBoard> => {
   const res = await api.post(`/v1/admin/pilot-payouts/${payoutId}/sync`);
   return res.data?.data;
+};
+
+// ---------------- Weekly bonus targets ----------------
+
+/** Finish this many jobs in a week (Monday to Sunday) and get this extra amount. */
+export interface BonusRule {
+  id: number;
+  jobs: number;
+  amount: number;
+}
+
+export const getBonusRules = async (): Promise<BonusRule[]> => {
+  const res = await api.get("/v1/admin/pilots/bonus-rules");
+  return res.data?.data ?? [];
+};
+
+/** Saving the same number of jobs again changes its amount. */
+export const saveBonusRule = async (jobs: number, amount: number): Promise<void> => {
+  await api.post("/v1/admin/pilots/bonus-rules", { jobs, amount });
+};
+
+export const deleteBonusRule = async (id: number): Promise<void> => {
+  await api.delete(`/v1/admin/pilots/bonus-rules/${id}`);
+};
+
+// ---------------- Pilot app crashes ----------------
+
+export interface AppErrorGroup {
+  id: number;
+  message: string;
+  stack: string | null;
+  screen: string | null;
+  fatal: boolean;
+  count: number;
+  pilots: string[];
+  appVersions: string[];
+  devices: string[];
+  lastAt: string;
+}
+
+export const getPilotAppErrors = async (): Promise<AppErrorGroup[]> => {
+  const res = await api.get("/v1/admin/pilots/app-errors");
+  return res.data?.data ?? [];
 };

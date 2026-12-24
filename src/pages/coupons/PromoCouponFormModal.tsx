@@ -27,12 +27,12 @@ const TARGETS: CouponTarget[] = ["RPC", "COURSE", "SERVICE", "PRODUCT"];
 type Form = {
     code: string; title: string; description: string; discountType: DiscountType; discountValue: string;
     maxDiscount: string; minAmount: string; appliesTo: CouponTarget[]; welcomeOffer: boolean; newUsersOnly: boolean;
-    active: boolean; startsAt: string; expiresAt: string; usageLimit: string; perUserLimit: string; razorpayRef: string;
+    showOnHome: boolean; active: boolean; startsAt: string; expiresAt: string; usageLimit: string; perUserLimit: string; razorpayRef: string;
 };
 
 const EMPTY: Form = {
     code: "", title: "", description: "", discountType: "PERCENT", discountValue: "", maxDiscount: "", minAmount: "",
-    appliesTo: ["RPC"], welcomeOffer: false, newUsersOnly: true, active: true, startsAt: "", expiresAt: "",
+    appliesTo: ["RPC"], welcomeOffer: false, newUsersOnly: true, showOnHome: false, active: true, startsAt: "", expiresAt: "",
     usageLimit: "", perUserLimit: "1", razorpayRef: "",
 };
 
@@ -55,7 +55,7 @@ export default function PromoCouponFormModal({ open, coupon, onClose, onDone }: 
             maxDiscount: coupon.maxDiscount != null ? String(coupon.maxDiscount) : "",
             minAmount: coupon.minAmount != null ? String(coupon.minAmount) : "",
             appliesTo: coupon.appliesTo ?? [], welcomeOffer: coupon.welcomeOffer, newUsersOnly: coupon.newUsersOnly,
-            active: coupon.active, startsAt: toInput(coupon.startsAt), expiresAt: toInput(coupon.expiresAt),
+            showOnHome: coupon.showOnHome ?? false, active: coupon.active, startsAt: toInput(coupon.startsAt), expiresAt: toInput(coupon.expiresAt),
             usageLimit: coupon.usageLimit != null ? String(coupon.usageLimit) : "",
             perUserLimit: String(coupon.perUserLimit ?? 1), razorpayRef: coupon.razorpayRef ?? "",
         } : EMPTY);
@@ -85,6 +85,7 @@ export default function PromoCouponFormModal({ open, coupon, onClose, onDone }: 
             appliesTo: form.appliesTo,
             welcomeOffer: form.welcomeOffer,
             newUsersOnly: form.newUsersOnly,
+            showOnHome: form.showOnHome,
             active: form.active,
             startsAt: toApi(form.startsAt),
             expiresAt: toApi(form.expiresAt),
@@ -199,6 +200,13 @@ export default function PromoCouponFormModal({ open, coupon, onClose, onDone }: 
                             <input type="checkbox" className="mt-1" checked={form.newUsersOnly} onChange={(e) => set("newUsersOnly", e.target.checked)} />
                             <span>Only users who sign up from now on (untick to show it to existing users too)</span>
                         </label>
+                    )}
+                    <label className="flex items-start gap-2 text-sm dark:text-gray-200">
+                        <input type="checkbox" className="mt-1" checked={form.showOnHome} onChange={(e) => set("showOnHome", e.target.checked)} />
+                        <span><b>Show on the app's Home screen.</b> Everyone sees this code in the offer banner, so keep it off for private coupons. The banner uses the title above, counts down to the end date, and goes away by itself when the coupon ends or is fully used.</span>
+                    </label>
+                    {form.showOnHome && !form.expiresAt && (
+                        <p className="ml-6 text-xs text-gray-600 dark:text-gray-400">No end date is set, so the banner shows without a countdown.</p>
                     )}
                     <label className="flex items-center gap-2 text-sm dark:text-gray-200">
                         <input type="checkbox" checked={form.active} onChange={(e) => set("active", e.target.checked)} />

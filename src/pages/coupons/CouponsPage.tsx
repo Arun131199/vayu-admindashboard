@@ -52,6 +52,7 @@ function CouponCodes() {
                 <div>
                     <span className="font-mono font-semibold">{r.code}</span>
                     {r.welcomeOffer && <span className="ml-2 whitespace-nowrap rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-800">Welcome popup</span>}
+                    {r.showOnHome && <span className="ml-2 whitespace-nowrap rounded-full bg-sky-100 px-2 py-0.5 text-xs font-semibold text-sky-800">Home banner</span>}
                     <div className="text-xs text-gray-500">{r.title}</div>
                 </div>
             ),

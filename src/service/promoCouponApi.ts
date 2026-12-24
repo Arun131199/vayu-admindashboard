@@ -26,6 +26,8 @@ export interface PromoCoupon {
   welcomeOffer: boolean;
   /** Popup only for users who sign up after it was made the welcome offer. */
   newUsersOnly: boolean;
+  /** In the offer banner on the app's Home screen, seen by everyone. */
+  showOnHome: boolean;
   active: boolean;
   startsAt?: string | null;
   expiresAt?: string | null;

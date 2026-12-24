@@ -17,6 +17,7 @@ const ATTENTION: Record<string, { label: string; path: string; module: string }>
     ORDERS_TO_SHIP: { label: "Orders to ship", path: `${BOOKINGS}products`, module: "ORDER" },
     REPLACEMENTS: { label: "Replacement requests", path: `${BOOKINGS}replacements`, module: "ORDER" },
     BOOKINGS_WITHOUT_PILOT: { label: "Paid bookings without a pilot", path: `${BOOKINGS}services`, module: "ORDER" },
+    PILOT_CANCELLED_JOBS: { label: "Cancelled by the pilot, needs a new one", path: `${BOOKINGS}services`, module: "ORDER" },
     FAILED_ORDER_REFUNDS: { label: "Failed order refunds", path: `${BOOKINGS}products`, module: "ORDER" },
     FAILED_REFUNDS: { label: "Failed service refunds", path: `${BOOKINGS}services`, module: "ORDER" },
     RPC_REVIEW: { label: "RPC registrations to review", path: `${BOOKINGS}rpc`, module: "ORDER" },
